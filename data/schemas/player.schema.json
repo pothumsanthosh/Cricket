@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CricketLegendsPlayer",
+  "type": "object",
+  "required": [
+    "id",
+    "full_name",
+    "display_name",
+    "gender_pool",
+    "nationality_code",
+    "is_overseas_in_default_league",
+    "age",
+    "primary_role",
+    "batting_hand",
+    "bowling_style",
+    "cap_status",
+    "base_price",
+    "ratings"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^PL_[0-9]{4,}$" },
+    "full_name": { "type": "string", "minLength": 2 },
+    "display_name": { "type": "string", "minLength": 2 },
+    "gender_pool": { "type": "string", "enum": ["men", "women"] },
+    "nationality_code": { "type": "string", "minLength": 2, "maxLength": 3 },
+    "is_overseas_in_default_league": { "type": "boolean" },
+    "age": { "type": "integer", "minimum": 16, "maximum": 44 },
+    "peak_age": { "type": "integer", "minimum": 22, "maximum": 36 },
+    "primary_role": {
+      "type": "string",
+      "enum": [
+        "Batter",
+        "Wicketkeeper",
+        "PaceBowler",
+        "SpinBowler",
+        "BattingAllRounder",
+        "BowlingAllRounder"
+      ]
+    },
+    "archetype_tags": { "type": "array", "items": { "type": "string" } },
+    "batting_hand": { "type": "string", "enum": ["RHB", "LHB"] },
+    "bowling_style": {
+      "type": "string",
+      "enum": [
+        "None",
+        "Fast",
+        "FastMed",
+        "Med",
+        "OffSpin",
+        "LeftArmOrth",
+        "WristSpin",
+        "LeftArmWrist"
+      ]
+    },
+    "cap_status": { "type": "string", "enum": ["uncapped", "capped", "marquee"] },
+    "base_price": { "type": "integer", "minimum": 100000 },
+    "potential_ceiling": { "type": "integer", "minimum": 30, "maximum": 100 },
+    "previous_team_id": { "type": ["string", "null"] },
+    "retained_salary": { "type": ["integer", "null"] },
+    "clutch_rating": { "type": "integer", "minimum": 0, "maximum": 100 },
+    "ratings": {
+      "type": "object",
+      "required": [
+        "bat_pace",
+        "bat_spin",
+        "bat_power",
+        "bat_timing",
+        "bat_rotation",
+        "bat_temperament",
+        "bowl_speed_kph",
+        "bowl_accuracy",
+        "bowl_swing",
+        "bowl_seam",
+        "bowl_spin_turn",
+        "bowl_death",
+        "field_reflex",
+        "field_throw",
+        "keeping"
+      ],
+      "properties": {
+        "bat_pace": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bat_spin": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bat_power": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bat_timing": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bat_rotation": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bat_temperament": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bowl_speed_kph": { "type": "number", "minimum": 0, "maximum": 160 },
+        "bowl_accuracy": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bowl_swing": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bowl_seam": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bowl_spin_turn": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "bowl_death": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "field_reflex": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "field_throw": { "type": "integer", "minimum": 0, "maximum": 100 },
+        "keeping": { "type": "integer", "minimum": 0, "maximum": 100 }
+      }
+    }
+  }
+}

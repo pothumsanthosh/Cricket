@@ -1,0 +1,90 @@
+[
+  {
+    "id": "TM_AURELIA",
+    "name": "Aurelia Monarchs",
+    "short_code": "AUR",
+    "city": "Verona Bay",
+    "primary_color_hex": "#0D1B2A",
+    "secondary_color_hex": "#D4A037",
+    "home_pitch_profile": "balanced",
+    "home_boundary_m": { "straight": 72, "square": 66 },
+    "ai_personality": "planner"
+  },
+  {
+    "id": "TM_COASTLINE",
+    "name": "Coastline Falcons",
+    "short_code": "CFL",
+    "city": "Harbour City",
+    "primary_color_hex": "#1B5E3F",
+    "secondary_color_hex": "#F1F5F9",
+    "home_pitch_profile": "green_seam",
+    "home_boundary_m": { "straight": 75, "square": 69 },
+    "ai_personality": "value_analyst"
+  },
+  {
+    "id": "TM_SOLARIS",
+    "name": "Solaris Blasters",
+    "short_code": "SLB",
+    "city": "Redstone",
+    "primary_color_hex": "#9E2A2B",
+    "secondary_color_hex": "#FBBF24",
+    "home_pitch_profile": "flat_road",
+    "home_boundary_m": { "straight": 66, "square": 62 },
+    "ai_personality": "star_hunter"
+  },
+  {
+    "id": "TM_VANGUARD",
+    "name": "Vanguard Strikers",
+    "short_code": "VGS",
+    "city": "Northgate",
+    "primary_color_hex": "#1E3A8A",
+    "secondary_color_hex": "#38BDF8",
+    "home_pitch_profile": "balanced",
+    "home_boundary_m": { "straight": 71, "square": 67 },
+    "ai_personality": "rival"
+  },
+  {
+    "id": "TM_DUSTSTORM",
+    "name": "Sandstone Vipers",
+    "short_code": "SSV",
+    "city": "Amber Plains",
+    "primary_color_hex": "#B45309",
+    "secondary_color_hex": "#0F172A",
+    "home_pitch_profile": "spin_turner",
+    "home_boundary_m": { "straight": 73, "square": 65 },
+    "ai_personality": "youth_builder"
+  },
+  {
+    "id": "TM_EMERALD",
+    "name": "Emerald Knights",
+    "short_code": "EMK",
+    "city": "Greenvale",
+    "primary_color_hex": "#0F766E",
+    "secondary_color_hex": "#E2E8F0",
+    "home_pitch_profile": "spin_turner",
+    "home_boundary_m": { "straight": 70, "square": 64 },
+    "ai_personality": "planner"
+  },
+  {
+    "id": "TM_APEX",
+    "name": "Apex Mavericks",
+    "short_code": "APX",
+    "city": "Highridge",
+    "primary_color_hex": "#4C1D95",
+    "secondary_color_hex": "#F59E0B",
+    "home_pitch_profile": "flat_road",
+    "home_boundary_m": { "straight": 68, "square": 63 },
+    "ai_personality": "star_hunter"
+  },
+  {
+    "id": "TM_IRONWOOD",
+    "name": "Ironwood Rovers",
+    "short_code": "IWR",
+    "city": "Milltown",
+    "primary_color_hex": "#334155",
+    "secondary_color_hex": "#34D399",
+    "home_pitch_profile": "green_seam",
+    "home_boundary_m": { "straight": 76, "square": 70 },
+    "ai_personality": "value_analyst"
+  }
+]

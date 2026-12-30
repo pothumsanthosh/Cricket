@@ -1,0 +1,174 @@
+{
+  "dataset_id": "CL_PROTO1_SAMPLE_V1",
+  "note": "100% original fictional sample players (24 starter records across all 6 roles). Expand to 160-200 fictional records in Phase 1.",
+  "players": [
+    {
+      "id": "PL_0001", "full_name": "Rohan Deshpande", "display_name": "R. Deshpande", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 27, "peak_age": 29,
+      "primary_role": "Batter", "archetype_tags": ["Anchor", "Opener"], "batting_hand": "RHB", "bowling_style": "None",
+      "cap_status": "marquee", "base_price": 2000000, "potential_ceiling": 91, "previous_team_id": "TM_AURELIA", "retained_salary": null, "clutch_rating": 86,
+      "ratings": { "bat_pace": 87, "bat_spin": 84, "bat_power": 78, "bat_timing": 89, "bat_rotation": 88, "bat_temperament": 86, "bowl_speed_kph": 0, "bowl_accuracy": 20, "bowl_swing": 10, "bowl_seam": 10, "bowl_spin_turn": 15, "bowl_death": 15, "field_reflex": 80, "field_throw": 76, "keeping": 10 }
+    },
+    {
+      "id": "PL_0002", "full_name": "Liam Hargreaves", "display_name": "L. Hargreaves", "gender_pool": "men",
+      "nationality_code": "OS1", "is_overseas_in_default_league": true, "age": 29, "peak_age": 30,
+      "primary_role": "Batter", "archetype_tags": ["PP_Enforcer", "Opener"], "batting_hand": "LHB", "bowling_style": "OffSpin",
+      "cap_status": "marquee", "base_price": 2000000, "potential_ceiling": 89, "previous_team_id": "TM_SOLARIS", "retained_salary": null, "clutch_rating": 81,
+      "ratings": { "bat_pace": 86, "bat_spin": 77, "bat_power": 92, "bat_timing": 84, "bat_rotation": 75, "bat_temperament": 70, "bowl_speed_kph": 84, "bowl_accuracy": 48, "bowl_swing": 10, "bowl_seam": 12, "bowl_spin_turn": 46, "bowl_death": 30, "field_reflex": 78, "field_throw": 79, "keeping": 5 }
+    },
+    {
+      "id": "PL_0003", "full_name": "Kiran Kulkarni", "display_name": "K. Kulkarni", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 23, "peak_age": 28,
+      "primary_role": "Batter", "archetype_tags": ["Finisher"], "batting_hand": "RHB", "bowling_style": "None",
+      "cap_status": "capped", "base_price": 1000000, "potential_ceiling": 88, "previous_team_id": null, "retained_salary": null, "clutch_rating": 82,
+      "ratings": { "bat_pace": 79, "bat_spin": 80, "bat_power": 86, "bat_timing": 81, "bat_rotation": 76, "bat_temperament": 74, "bowl_speed_kph": 0, "bowl_accuracy": 15, "bowl_swing": 5, "bowl_seam": 5, "bowl_spin_turn": 5, "bowl_death": 10, "field_reflex": 84, "field_throw": 83, "keeping": 12 }
+    },
+    {
+      "id": "PL_0004", "full_name": "Tariq Mahmood", "display_name": "T. Mahmood", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 20, "peak_age": 27,
+      "primary_role": "Batter", "archetype_tags": ["MiddleOrder", "Prospect"], "batting_hand": "LHB", "bowling_style": "None",
+      "cap_status": "uncapped", "base_price": 200000, "potential_ceiling": 85, "previous_team_id": null, "retained_salary": null, "clutch_rating": 68,
+      "ratings": { "bat_pace": 67, "bat_spin": 72, "bat_power": 71, "bat_timing": 70, "bat_rotation": 73, "bat_temperament": 69, "bowl_speed_kph": 0, "bowl_accuracy": 10, "bowl_swing": 5, "bowl_seam": 5, "bowl_spin_turn": 5, "bowl_death": 5, "field_reflex": 76, "field_throw": 72, "keeping": 5 }
+    },
+    {
+      "id": "PL_0005", "full_name": "Devansh Nair", "display_name": "D. Nair", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 26, "peak_age": 29,
+      "primary_role": "Wicketkeeper", "archetype_tags": ["KeeperBat", "Opener"], "batting_hand": "RHB", "bowling_style": "None",
+      "cap_status": "marquee", "base_price": 2000000, "potential_ceiling": 90, "previous_team_id": "TM_VANGUARD", "retained_salary": null, "clutch_rating": 84,
+      "ratings": { "bat_pace": 84, "bat_spin": 82, "bat_power": 83, "bat_timing": 85, "bat_rotation": 80, "bat_temperament": 79, "bowl_speed_kph": 0, "bowl_accuracy": 0, "bowl_swing": 0, "bowl_seam": 0, "bowl_spin_turn": 0, "bowl_death": 0, "field_reflex": 88, "field_throw": 84, "keeping": 87 }
+    },
+    {
+      "id": "PL_0006", "full_name": "Callum Reid", "display_name": "C. Reid", "gender_pool": "men",
+      "nationality_code": "OS2", "is_overseas_in_default_league": true, "age": 28, "peak_age": 30,
+      "primary_role": "Wicketkeeper", "archetype_tags": ["KeeperBat", "Finisher"], "batting_hand": "RHB", "bowling_style": "None",
+      "cap_status": "capped", "base_price": 1000000, "potential_ceiling": 84, "previous_team_id": "TM_COASTLINE", "retained_salary": null, "clutch_rating": 78,
+      "ratings": { "bat_pace": 78, "bat_spin": 71, "bat_power": 85, "bat_timing": 77, "bat_rotation": 72, "bat_temperament": 73, "bowl_speed_kph": 0, "bowl_accuracy": 0, "bowl_swing": 0, "bowl_seam": 0, "bowl_spin_turn": 0, "bowl_death": 0, "field_reflex": 84, "field_throw": 82, "keeping": 85 }
+    },
+    {
+      "id": "PL_0007", "full_name": "Samarth Joshi", "display_name": "S. Joshi", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 21, "peak_age": 28,
+      "primary_role": "Wicketkeeper", "archetype_tags": ["BackupKeeper", "Prospect"], "batting_hand": "LHB", "bowling_style": "None",
+      "cap_status": "uncapped", "base_price": 200000, "potential_ceiling": 82, "previous_team_id": null, "retained_salary": null, "clutch_rating": 64,
+      "ratings": { "bat_pace": 64, "bat_spin": 66, "bat_power": 69, "bat_timing": 66, "bat_rotation": 68, "bat_temperament": 65, "bowl_speed_kph": 0, "bowl_accuracy": 0, "bowl_swing": 0, "bowl_seam": 0, "bowl_spin_turn": 0, "bowl_death": 0, "field_reflex": 77, "field_throw": 75, "keeping": 76 }
+    },
+    {
+      "id": "PL_0008", "full_name": "Nikhil Subramanian", "display_name": "N. Subramanian", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 29, "peak_age": 31,
+      "primary_role": "Wicketkeeper", "archetype_tags": ["KeeperAnchor"], "batting_hand": "RHB", "bowling_style": "None",
+      "cap_status": "capped", "base_price": 500000, "potential_ceiling": 79, "previous_team_id": null, "retained_salary": null, "clutch_rating": 75,
+      "ratings": { "bat_pace": 73, "bat_spin": 76, "bat_power": 70, "bat_timing": 75, "bat_rotation": 77, "bat_temperament": 79, "bowl_speed_kph": 0, "bowl_accuracy": 0, "bowl_swing": 0, "bowl_seam": 0, "bowl_spin_turn": 0, "bowl_death": 0, "field_reflex": 82, "field_throw": 78, "keeping": 83 }
+    },
+    {
+      "id": "PL_0009", "full_name": "Vikramaditya Rao", "display_name": "V. Rao", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 26, "peak_age": 28,
+      "primary_role": "PaceBowler", "archetype_tags": ["DeathBowler", "StrikePacer"], "batting_hand": "RHB", "bowling_style": "Fast",
+      "cap_status": "marquee", "base_price": 2000000, "potential_ceiling": 93, "previous_team_id": "TM_APEX", "retained_salary": null, "clutch_rating": 91,
+      "ratings": { "bat_pace": 32, "bat_spin": 28, "bat_power": 38, "bat_timing": 30, "bat_rotation": 26, "bat_temperament": 45, "bowl_speed_kph": 146.5, "bowl_accuracy": 89, "bowl_swing": 82, "bowl_seam": 86, "bowl_spin_turn": 10, "bowl_death": 92, "field_reflex": 74, "field_throw": 84, "keeping": 5 }
+    },
+    {
+      "id": "PL_0010", "full_name": "Andre Botha", "display_name": "A. Botha", "gender_pool": "men",
+      "nationality_code": "OS3", "is_overseas_in_default_league": true, "age": 28, "peak_age": 29,
+      "primary_role": "PaceBowler", "archetype_tags": ["PP_Swing", "NewBall"], "batting_hand": "RHB", "bowling_style": "FastMed",
+      "cap_status": "capped", "base_price": 1000000, "potential_ceiling": 87, "previous_team_id": "TM_IRONWOOD", "retained_salary": null, "clutch_rating": 79,
+      "ratings": { "bat_pace": 44, "bat_spin": 39, "bat_power": 52, "bat_timing": 42, "bat_rotation": 38, "bat_temperament": 50, "bowl_speed_kph": 140.2, "bowl_accuracy": 83, "bowl_swing": 88, "bowl_seam": 82, "bowl_spin_turn": 8, "bowl_death": 74, "field_reflex": 76, "field_throw": 82, "keeping": 5 }
+    },
+    {
+      "id": "PL_0011", "full_name": "Farhan Qureshi", "display_name": "F. Qureshi", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 22, "peak_age": 27,
+      "primary_role": "PaceBowler", "archetype_tags": ["Express", "Prospect"], "batting_hand": "LHB", "bowling_style": "Fast",
+      "cap_status": "uncapped", "base_price": 200000, "potential_ceiling": 86, "previous_team_id": null, "retained_salary": null, "clutch_rating": 66,
+      "ratings": { "bat_pace": 24, "bat_spin": 20, "bat_power": 30, "bat_timing": 25, "bat_rotation": 22, "bat_temperament": 38, "bowl_speed_kph": 148.0, "bowl_accuracy": 66, "bowl_swing": 70, "bowl_seam": 73, "bowl_spin_turn": 5, "bowl_death": 62, "field_reflex": 71, "field_throw": 80, "keeping": 5 }
+    },
+    {
+      "id": "PL_0012", "full_name": "Gaurav Shetty", "display_name": "G. Shetty", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 30, "peak_age": 29,
+      "primary_role": "PaceBowler", "archetype_tags": ["MiddleCutters", "DeathBowler"], "batting_hand": "RHB", "bowling_style": "Med",
+      "cap_status": "capped", "base_price": 500000, "potential_ceiling": 78, "previous_team_id": null, "retained_salary": null, "clutch_rating": 77,
+      "ratings": { "bat_pace": 38, "bat_spin": 34, "bat_power": 42, "bat_timing": 36, "bat_rotation": 34, "bat_temperament": 52, "bowl_speed_kph": 131.5, "bowl_accuracy": 81, "bowl_swing": 64, "bowl_seam": 78, "bowl_spin_turn": 18, "bowl_death": 80, "field_reflex": 72, "field_throw": 76, "keeping": 5 }
+    },
+    {
+      "id": "PL_0013", "full_name": "Imran Zafar", "display_name": "I. Zafar", "gender_pool": "men",
+      "nationality_code": "OS4", "is_overseas_in_default_league": true, "age": 25, "peak_age": 29,
+      "primary_role": "SpinBowler", "archetype_tags": ["WristSpinStrike", "MiddleOvers"], "batting_hand": "RHB", "bowling_style": "WristSpin",
+      "cap_status": "marquee", "base_price": 2000000, "potential_ceiling": 92, "previous_team_id": "TM_DUSTSTORM", "retained_salary": null, "clutch_rating": 87,
+      "ratings": { "bat_pace": 48, "bat_spin": 52, "bat_power": 64, "bat_timing": 49, "bat_rotation": 46, "bat_temperament": 54, "bowl_speed_kph": 91.5, "bowl_accuracy": 85, "bowl_swing": 12, "bowl_seam": 12, "bowl_spin_turn": 92, "bowl_death": 79, "field_reflex": 82, "field_throw": 79, "keeping": 5 }
+    },
+    {
+      "id": "PL_0014", "full_name": "Harishankar Pillai", "display_name": "H. Pillai", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 28, "peak_age": 31,
+      "primary_role": "SpinBowler", "archetype_tags": ["Economical", "PP_Spin"], "batting_hand": "LHB", "bowling_style": "LeftArmOrth",
+      "cap_status": "capped", "base_price": 1000000, "potential_ceiling": 83, "previous_team_id": "TM_EMERALD", "retained_salary": null, "clutch_rating": 80,
+      "ratings": { "bat_pace": 50, "bat_spin": 58, "bat_power": 46, "bat_timing": 52, "bat_rotation": 55, "bat_temperament": 62, "bowl_speed_kph": 89.0, "bowl_accuracy": 87, "bowl_swing": 10, "bowl_seam": 10, "bowl_spin_turn": 81, "bowl_death": 72, "field_reflex": 79, "field_throw": 75, "keeping": 5 }
+    },
+    {
+      "id": "PL_0015", "full_name": "Yashwant Verma", "display_name": "Y. Verma", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 19, "peak_age": 27,
+      "primary_role": "SpinBowler", "archetype_tags": ["MysterySpin", "Prospect"], "batting_hand": "RHB", "bowling_style": "OffSpin",
+      "cap_status": "uncapped", "base_price": 200000, "potential_ceiling": 87, "previous_team_id": null, "retained_salary": null, "clutch_rating": 65,
+      "ratings": { "bat_pace": 30, "bat_spin": 35, "bat_power": 32, "bat_timing": 31, "bat_rotation": 29, "bat_temperament": 44, "bowl_speed_kph": 87.2, "bowl_accuracy": 71, "bowl_swing": 8, "bowl_seam": 8, "bowl_spin_turn": 79, "bowl_death": 65, "field_reflex": 75, "field_throw": 73, "keeping": 5 }
+    },
+    {
+      "id": "PL_0016", "full_name": "Mateo Silva", "display_name": "M. Silva", "gender_pool": "men",
+      "nationality_code": "OS5", "is_overseas_in_default_league": true, "age": 26, "peak_age": 30,
+      "primary_role": "SpinBowler", "archetype_tags": ["LeftArmWrist", "Strike"], "batting_hand": "LHB", "bowling_style": "LeftArmWrist",
+      "cap_status": "capped", "base_price": 500000, "potential_ceiling": 84, "previous_team_id": null, "retained_salary": null, "clutch_rating": 74,
+      "ratings": { "bat_pace": 36, "bat_spin": 40, "bat_power": 42, "bat_timing": 37, "bat_rotation": 35, "bat_temperament": 48, "bowl_speed_kph": 88.5, "bowl_accuracy": 74, "bowl_swing": 8, "bowl_seam": 8, "bowl_spin_turn": 85, "bowl_death": 66, "field_reflex": 77, "field_throw": 74, "keeping": 5 }
+    },
+    {
+      "id": "PL_0017", "full_name": "Aarav Malhotra", "display_name": "A. Malhotra", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 27, "peak_age": 29,
+      "primary_role": "BattingAllRounder", "archetype_tags": ["Finisher", "SeamUtility"], "batting_hand": "RHB", "bowling_style": "FastMed",
+      "cap_status": "marquee", "base_price": 2000000, "potential_ceiling": 90, "previous_team_id": "TM_AURELIA", "retained_salary": null, "clutch_rating": 88,
+      "ratings": { "bat_pace": 84, "bat_spin": 79, "bat_power": 90, "bat_timing": 82, "bat_rotation": 76, "bat_temperament": 78, "bowl_speed_kph": 136.0, "bowl_accuracy": 73, "bowl_swing": 70, "bowl_seam": 74, "bowl_spin_turn": 10, "bowl_death": 70, "field_reflex": 86, "field_throw": 88, "keeping": 5 }
+    },
+    {
+      "id": "PL_0018", "full_name": "Devon Charles", "display_name": "D. Charles", "gender_pool": "men",
+      "nationality_code": "OS6", "is_overseas_in_default_league": true, "age": 31, "peak_age": 29,
+      "primary_role": "BattingAllRounder", "archetype_tags": ["PowerHitter", "UtilityPace"], "batting_hand": "RHB", "bowling_style": "Med",
+      "cap_status": "capped", "base_price": 1000000, "potential_ceiling": 83, "previous_team_id": null, "retained_salary": null, "clutch_rating": 83,
+      "ratings": { "bat_pace": 81, "bat_spin": 72, "bat_power": 94, "bat_timing": 76, "bat_rotation": 65, "bat_temperament": 68, "bowl_speed_kph": 132.0, "bowl_accuracy": 68, "bowl_swing": 55, "bowl_seam": 69, "bowl_spin_turn": 8, "bowl_death": 68, "field_reflex": 78, "field_throw": 86, "keeping": 5 }
+    },
+    {
+      "id": "PL_0019", "full_name": "Pranav Gokhale", "display_name": "P. Gokhale", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 24, "peak_age": 29,
+      "primary_role": "BattingAllRounder", "archetype_tags": ["SpinAR", "MiddleOrder"], "batting_hand": "LHB", "bowling_style": "OffSpin",
+      "cap_status": "uncapped", "base_price": 200000, "potential_ceiling": 81, "previous_team_id": null, "retained_salary": null, "clutch_rating": 71,
+      "ratings": { "bat_pace": 68, "bat_spin": 75, "bat_power": 72, "bat_timing": 71, "bat_rotation": 74, "bat_temperament": 72, "bowl_speed_kph": 86.0, "bowl_accuracy": 69, "bowl_swing": 8, "bowl_seam": 8, "bowl_spin_turn": 67, "bowl_death": 58, "field_reflex": 78, "field_throw": 76, "keeping": 5 }
+    },
+    {
+      "id": "PL_0020", "full_name": "Noah Bennett", "display_name": "N. Bennett", "gender_pool": "men",
+      "nationality_code": "OS1", "is_overseas_in_default_league": true, "age": 25, "peak_age": 29,
+      "primary_role": "BattingAllRounder", "archetype_tags": ["Opener", "PartTimeSeam"], "batting_hand": "RHB", "bowling_style": "Med",
+      "cap_status": "capped", "base_price": 500000, "potential_ceiling": 84, "previous_team_id": null, "retained_salary": null, "clutch_rating": 73,
+      "ratings": { "bat_pace": 78, "bat_spin": 69, "bat_power": 77, "bat_timing": 76, "bat_rotation": 74, "bat_temperament": 73, "bowl_speed_kph": 127.0, "bowl_accuracy": 64, "bowl_swing": 58, "bowl_seam": 60, "bowl_spin_turn": 8, "bowl_death": 52, "field_reflex": 80, "field_throw": 79, "keeping": 5 }
+    },
+    {
+      "id": "PL_0021", "full_name": "Siddharth Banerjee", "display_name": "S. Banerjee", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 28, "peak_age": 30,
+      "primary_role": "BowlingAllRounder", "archetype_tags": ["3FormatAR", "SpinAR"], "batting_hand": "LHB", "bowling_style": "LeftArmOrth",
+      "cap_status": "marquee", "base_price": 2000000, "potential_ceiling": 88, "previous_team_id": "TM_EMERALD", "retained_salary": null, "clutch_rating": 85,
+      "ratings": { "bat_pace": 70, "bat_spin": 77, "bat_power": 74, "bat_timing": 73, "bat_rotation": 75, "bat_temperament": 78, "bowl_speed_kph": 90.0, "bowl_accuracy": 86, "bowl_swing": 10, "bowl_seam": 10, "bowl_spin_turn": 82, "bowl_death": 75, "field_reflex": 89, "field_throw": 90, "keeping": 5 }
+    },
+    {
+      "id": "PL_0022", "full_name": "Kagiso Mokoena", "display_name": "K. Mokoena", "gender_pool": "men",
+      "nationality_code": "OS3", "is_overseas_in_default_league": true, "age": 27, "peak_age": 29,
+      "primary_role": "BowlingAllRounder", "archetype_tags": ["SeamAR", "PinchHitter"], "batting_hand": "RHB", "bowling_style": "FastMed",
+      "cap_status": "capped", "base_price": 1000000, "potential_ceiling": 86, "previous_team_id": "TM_IRONWOOD", "retained_salary": null, "clutch_rating": 79,
+      "ratings": { "bat_pace": 66, "bat_spin": 60, "bat_power": 82, "bat_timing": 64, "bat_rotation": 58, "bat_temperament": 61, "bowl_speed_kph": 139.0, "bowl_accuracy": 80, "bowl_swing": 74, "bowl_seam": 83, "bowl_spin_turn": 10, "bowl_death": 76, "field_reflex": 82, "field_throw": 84, "keeping": 5 }
+    },
+    {
+      "id": "PL_0023", "full_name": "Aditya Chatterjee", "display_name": "A. Chatterjee", "gender_pool": "men",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 21, "peak_age": 28,
+      "primary_role": "BowlingAllRounder", "archetype_tags": ["SeamAR", "Prospect"], "batting_hand": "RHB", "bowling_style": "Med",
+      "cap_status": "uncapped", "base_price": 200000, "potential_ceiling": 80, "previous_team_id": null, "retained_salary": null, "clutch_rating": 65,
+      "ratings": { "bat_pace": 58, "bat_spin": 62, "bat_power": 64, "bat_timing": 60, "bat_rotation": 62, "bat_temperament": 63, "bowl_speed_kph": 129.0, "bowl_accuracy": 70, "bowl_swing": 66, "bowl_seam": 68, "bowl_spin_turn": 8, "bowl_death": 60, "field_reflex": 76, "field_throw": 78, "keeping": 5 }
+    },
+    {
+      "id": "PL_0024", "full_name": "Zainab Mirza", "display_name": "Z. Mirza", "gender_pool": "women",
+      "nationality_code": "DOM", "is_overseas_in_default_league": false, "age": 24, "peak_age": 28,
+      "primary_role": "BattingAllRounder", "archetype_tags": ["Anchor", "OffSpinAR", "WomenCalibSample"], "batting_hand": "RHB", "bowling_style": "OffSpin",
+      "cap_status": "capped", "base_price": 500000, "potential_ceiling": 89, "previous_team_id": null, "retained_salary": null, "clutch_rating": 83,
+      "ratings": { "bat_pace": 79, "bat_spin": 84, "bat_power": 74, "bat_timing": 83, "bat_rotation": 82, "bat_temperament": 85, "bowl_speed_kph": 78.5, "bowl_accuracy": 80, "bowl_swing": 8, "bowl_seam": 8, "bowl_spin_turn": 79, "bowl_death": 70, "field_reflex": 82, "field_throw": 78, "keeping": 5 }
+    }
+  ]
+}

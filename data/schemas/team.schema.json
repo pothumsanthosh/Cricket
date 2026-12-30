@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CricketLegendsTeam",
+  "type": "object",
+  "required": [
+    "id",
+    "name",
+    "short_code",
+    "city",
+    "primary_color_hex",
+    "secondary_color_hex",
+    "home_pitch_profile",
+    "home_boundary_m",
+    "ai_personality"
+  ],
+  "properties": {
+    "id": { "type": "string", "pattern": "^TM_[A-Z0-9_]+$" },
+    "name": { "type": "string", "minLength": 2 },
+    "short_code": { "type": "string", "minLength": 2, "maxLength": 4 },
+    "city": { "type": "string", "minLength": 2 },
+    "primary_color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "secondary_color_hex": { "type": "string", "pattern": "^#[0-9A-Fa-f]{6}$" },
+    "home_pitch_profile": {
+      "type": "string",
+      "enum": ["green_seam", "flat_road", "spin_turner", "balanced"]
+    },
+    "home_boundary_m": {
+      "type": "object",
+      "required": ["straight", "square"],
+      "properties": {
+        "straight": { "type": "integer", "minimum": 55, "maximum": 88 },
+        "square": { "type": "integer", "minimum": 55, "maximum": 82 }
+      }
+    },
+    "ai_personality": {
+      "type": "string",
+      "enum": ["planner", "star_hunter", "value_analyst", "youth_builder", "rival"]
+    }
+  }
+}

@@ -1,0 +1,46 @@
+# Build artifacts (future C++ / CMake / Ninja)
+build/
+out/
+bin/
+obj/
+*.exe
+*.dll
+*.lib
+*.pdb
+*.obj
+*.o
+*.a
+
+# Runtime saves & local diagnostics
+saves/
+logs/
+*.log
+*.tmp
+*.bak
+
+# Unreal Engine 5 (future Stage 2+)
+Intermediate/
+DerivedDataCache/
+Saved/
+Binaries/
+.vs/
+*.sln
+*.vcxproj*
+*.VC.db
+*.opensdf
+*.sdf
+
+# Android / Gradle (future Stage 3+)
+.gradle/
+local.properties
+*.apk
+*.aab
+
+# IDE & OS clutter
+.vscode/*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node / local UI shell cache (if used)
+node_modules/

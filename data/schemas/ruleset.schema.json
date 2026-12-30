@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CricketLegendsRuleset",
+  "type": "object",
+  "required": [
+    "ruleset_id",
+    "ruleset_version",
+    "mcc_edition",
+    "ball_size",
+    "match_presets",
+    "super_over",
+    "auction_presets"
+  ],
+  "properties": {
+    "ruleset_id": { "type": "string" },
+    "ruleset_version": { "type": "string" },
+    "mcc_edition": { "type": "string" },
+    "ball_size": { "type": "integer", "enum": [1, 2, 3] },
+    "match_presets": { "type": "object" },
+    "super_over": {
+      "type": "object",
+      "required": ["overs_per_innings", "balls_per_over", "max_wickets", "repeat_on_tie"],
+      "properties": {
+        "overs_per_innings": { "type": "integer", "const": 1 },
+        "balls_per_over": { "type": "integer", "const": 6 },
+        "max_wickets": { "type": "integer", "const": 2 },
+        "repeat_on_tie": { "type": "boolean" },
+        "lock_previous_bowler_on_repeat": { "type": "boolean" },
+        "lock_dismissed_batters_on_repeat": { "type": "boolean" }
+      }
+    },
+    "auction_presets": { "type": "object" }
+  }
+}

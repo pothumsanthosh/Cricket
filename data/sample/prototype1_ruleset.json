@@ -1,0 +1,59 @@
+{
+  "ruleset_id": "CL_PROTO1_DEFAULT",
+  "ruleset_version": "1.0.0",
+  "mcc_edition": "2026",
+  "ball_size": 1,
+  "match_presets": {
+    "quick_2": { "overs_per_innings": 2, "balls_per_over": 6, "powerplay_overs": 1, "max_overs_per_bowler": 1, "max_wickets": 10 },
+    "quick_5": { "overs_per_innings": 5, "balls_per_over": 6, "powerplay_overs": 2, "max_overs_per_bowler": 1, "max_wickets": 10 },
+    "full_t20": { "overs_per_innings": 20, "balls_per_over": 6, "powerplay_overs": 6, "max_overs_per_bowler": 4, "max_wickets": 10 }
+  },
+  "super_over": {
+    "overs_per_innings": 1,
+    "balls_per_over": 6,
+    "max_wickets": 2,
+    "repeat_on_tie": true,
+    "lock_previous_bowler_on_repeat": true,
+    "lock_dismissed_batters_on_repeat": true
+  },
+  "xi_restrictions": {
+    "xi_size": 11,
+    "max_overseas_xi": 4,
+    "min_wicketkeepers_xi": 1,
+    "min_bowling_options_xi": 5
+  },
+  "auction_presets": {
+    "quick_test_preset": {
+      "starting_purse": 50000000,
+      "min_squad": 12,
+      "max_squad": 15,
+      "max_overseas_squad": 5,
+      "max_retentions": 2,
+      "retention_slabs": [10000000, 7000000],
+      "max_rtm_cards": 1,
+      "lowest_base_price": 200000
+    },
+    "full_mega_preset": {
+      "starting_purse": 100000000,
+      "min_squad": 18,
+      "max_squad": 25,
+      "max_overseas_squad": 8,
+      "max_retentions": 4,
+      "retention_slabs": [15000000, 11000000, 8000000, 5000000],
+      "max_rtm_cards": 2,
+      "lowest_base_price": 200000
+    },
+    "increment_tiers": [
+      { "below_amount": 1000000, "step": 50000 },
+      { "below_amount": 2000000, "step": 100000 },
+      { "below_amount": 5000000, "step": 200000 },
+      { "below_amount": null, "step": 250000 }
+    ],
+    "base_price_bands": {
+      "uncapped": 200000,
+      "domestic_regular": 500000,
+      "capped": 1000000,
+      "marquee": 2000000
+    }
+  }
+}
