@@ -301,6 +301,124 @@ void test_missing_keeper_and_bowlers_in_squad() {
     EXPECT(!mgr.find_player_team("PL_0001").has_value());
 }
 
+void test_categories_transfers_and_configurable_policies() {
+    cl::career::TeamManager mgr;
+    const std::string data_dir = CL_PROJECT_DATA_DIR;
+    auto teams = cl::core::load_teams_from_file(data_dir + "/sample/fictional_teams.json").take_value();
+    auto players = cl::core::load_players_from_file(
+                       data_dir + "/sample/fictional_players_sample.json", &teams)
+                       .take_value();
+    auto rs = cl::core::load_ruleset_from_file(data_dir + "/sample/prototype1_ruleset.json").take_value();
+
+    EXPECT(mgr.register_teams(teams, cl::career::TeamCategory::Franchise).is_ok());
+    EXPECT(mgr.get_team_category("TM_AURELIA").value() == cl::career::TeamCategory::Franchise);
+
+    // National & Custom team categories
+    cl::core::Team nat = teams[0];
+    nat.id = "TM_NAT_DEMO";
+    nat.name = "Aurelia National XI";
+    EXPECT(mgr.create_team(nat, cl::career::TeamCategory::National).is_ok());
+    EXPECT(mgr.get_team_category("TM_NAT_DEMO").value() == cl::career::TeamCategory::National);
+    EXPECT(mgr.set_team_category("TM_NAT_DEMO", cl::career::TeamCategory::Custom).is_ok());
+    EXPECT(mgr.get_team_category("TM_NAT_DEMO").value() == cl::career::TeamCategory::Custom);
+    EXPECT(!mgr.set_team_category("TM_GHOST", cl::career::TeamCategory::National).is_ok());
+    EXPECT(!mgr.get_team_category("TM_GHOST").has_value());
+
+    EXPECT(mgr.register_players(players).is_ok());
+
+    const auto& quick = rs.auction_presets.at("quick_test_preset");
+    EXPECT(mgr.assign_player_to_team("TM_AURELIA", "PL_0001", quick).is_ok());
+    EXPECT(mgr.assign_player_to_team("TM_AURELIA", "PL_0002", quick).is_ok()); // OS, OffSpin acc=48
+    EXPECT(mgr.assign_player_to_team("TM_AURELIA", "PL_0007", quick).is_ok()); // Dom WK, keeping=76
+
+    // Valid atomic transfer
+    EXPECT(mgr.transfer_player("TM_AURELIA", "TM_SOLARIS", "PL_0001", quick).is_ok());
+    EXPECT(mgr.find_player_team("PL_0001").value() == "TM_SOLARIS");
+    EXPECT(mgr.get_squad_ids("TM_AURELIA").size() == 2);
+    EXPECT(mgr.get_squad_ids("TM_SOLARIS").size() == 1);
+
+    // Reject self-transfer & wrong-owner transfer & unknown target (leaving ownership intact)
+    EXPECT(!mgr.transfer_player("TM_SOLARIS", "TM_SOLARIS", "PL_0001", quick).is_ok());
+    EXPECT(!mgr.transfer_player("TM_AURELIA", "TM_SOLARIS", "PL_0001", quick).is_ok());
+    EXPECT(!mgr.transfer_player("TM_SOLARIS", "TM_GHOST", "PL_0001", quick).is_ok());
+    EXPECT(mgr.find_player_team("PL_0001").value() == "TM_SOLARIS");
+
+    // Atomic rollback on target full: player MUST remain on source team!
+    cl::core::AuctionPreset full_target = quick;
+    full_target.max_squad = 1;
+    auto full_res = mgr.transfer_player("TM_AURELIA", "TM_SOLARIS", "PL_0007", full_target);
+    EXPECT(!full_res.is_ok());
+    EXPECT(full_res.error().key == cl::core::loc::kBidErrSquadFull);
+    EXPECT(mgr.find_player_team("PL_0007").value() == "TM_AURELIA");
+
+    // Atomic rollback on target overseas cap
+    EXPECT(mgr.assign_player_to_team("TM_SOLARIS", "PL_0006", quick).is_ok()); // 1 OS on TM_SOLARIS
+    cl::core::AuctionPreset os_one = quick;
+    os_one.max_overseas_squad = 1;
+    auto os_tx = mgr.transfer_player("TM_AURELIA", "TM_SOLARIS", "PL_0002", os_one);
+    EXPECT(!os_tx.is_ok());
+    EXPECT(os_tx.error().key == cl::core::loc::kBidErrOverseasCap);
+    EXPECT(mgr.find_player_team("PL_0002").value() == "TM_AURELIA");
+
+    // Configurable SquadRulesPolicy: stricter bowler accuracy & keeper rating
+    cl::career::SquadRulesPolicy strict_policy;
+    strict_policy.min_bowler_accuracy = 60;
+    strict_policy.min_keeper_rating = 84;
+    EXPECT(!cl::career::is_bowling_option(*mgr.find_player("PL_0002"), strict_policy)); // acc=48 excluded
+    EXPECT(cl::career::is_bowling_option(*mgr.find_player("PL_0009"), strict_policy));  // acc=89 included
+    EXPECT(!cl::career::is_wicketkeeper_option(*mgr.find_player("PL_0007"), strict_policy)); // keeping=76 < 84
+    EXPECT(cl::career::is_wicketkeeper_option(*mgr.find_player("PL_0005"), strict_policy));  // keeping=87 >= 84
+
+    // Gender-pool enforcement (extensible men's & women's competition support)
+    cl::career::SquadRulesPolicy mens_only;
+    mens_only.enforce_gender_pool = true;
+    mens_only.required_gender_pool = cl::core::GenderPool::Men;
+    auto g_fail = mgr.assign_player_to_team("TM_APEX", "PL_0024", quick, mens_only); // PL_0024 is women's
+    EXPECT(!g_fail.is_ok());
+    EXPECT(g_fail.error().key == "PLAYER_POOL_MISMATCH");
+
+    cl::career::SquadRulesPolicy womens_only;
+    womens_only.enforce_gender_pool = true;
+    womens_only.required_gender_pool = cl::core::GenderPool::Women;
+    EXPECT(mgr.assign_player_to_team("TM_APEX", "PL_0024", quick, womens_only).is_ok());
+
+    // >11 players in Playing XI (12 players) rejected cleanly
+    const std::vector<cl::core::PlayerId> bulk = {
+        "PL_0003", "PL_0004", "PL_0005", "PL_0008", "PL_0009", "PL_0010",
+        "PL_0011", "PL_0012", "PL_0013", "PL_0014", "PL_0015", "PL_0017"
+    };
+    for (const auto& pid : bulk) {
+        EXPECT(mgr.assign_player_to_team("TM_IRONWOOD", pid, quick).is_ok());
+    }
+    auto twelve_sel = build_valid_selection_from_first_11(
+        "TM_IRONWOOD", bulk, "PL_0003", "PL_0005"
+    );
+    EXPECT(!mgr.validate_matchday_selection("TM_IRONWOOD", twelve_sel, rs.xi_restrictions).valid());
+
+    // Alternate configurable XI ruleset (e.g., 7-a-side, max 2 overseas, reserves disabled)
+    cl::core::XIRestrictions seven_rules;
+    seven_rules.xi_size = 7;
+    seven_rules.max_overseas_xi = 2;
+    seven_rules.min_wicketkeepers_xi = 1;
+    seven_rules.min_bowling_options_xi = 3;
+    cl::career::MatchdaySelectionLimits no_res{2, 0, true, false};
+    auto seven_sel = build_valid_selection_from_first_11(
+        "TM_IRONWOOD",
+        {"PL_0003", "PL_0005", "PL_0009", "PL_0010", "PL_0013", "PL_0014", "PL_0017"},
+        "PL_0003", "PL_0005",
+        {"PL_0004"}, {}
+    );
+    EXPECT(mgr.validate_matchday_selection("TM_IRONWOOD", seven_sel, seven_rules, no_res).valid());
+    // Adding a reserve fails when allow_reserves = false
+    seven_sel.reserve_ids = {"PL_0008"};
+    EXPECT(!mgr.validate_matchday_selection("TM_IRONWOOD", seven_sel, seven_rules, no_res).valid());
+    // Invalid batting order length is NOT silently corrected
+    seven_sel.reserve_ids.clear();
+    seven_sel.xi.batting_order_ids = {"PL_0003", "PL_0005"};
+    EXPECT(!mgr.set_matchday_selection("TM_IRONWOOD", seven_sel, seven_rules, no_res).is_ok());
+    EXPECT(mgr.get_matchday_selection("TM_IRONWOOD") == nullptr);
+}
+
 } // namespace
 
 int main() {
@@ -308,6 +426,7 @@ int main() {
     test_squad_assignment_caps_and_validation();
     test_playing_xi_substitutes_and_reserves();
     test_missing_keeper_and_bowlers_in_squad();
+    test_categories_transfers_and_configurable_policies();
 
     std::cout << "m06_career_world_lite unit tests: " << (g_checks - g_failures)
               << "/" << g_checks << " checks passed";

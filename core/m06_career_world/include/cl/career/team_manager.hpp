@@ -10,8 +10,23 @@
 
 namespace cl::career {
 
+// Supported team categories (kept in m06_career_world so m01_core_types remains unchanged).
+enum class TeamCategory : std::uint8_t {
+    Franchise,
+    National,
+    Custom
+};
+
+// Configurable squad & role qualification rules (zero hardcoded format-only thresholds).
+struct SquadRulesPolicy {
+    std::int32_t min_keeper_rating   = 60;
+    std::int32_t min_bowler_accuracy = 0; // 0 = any BowlingStyle != None qualifies
+    bool enforce_gender_pool         = false;
+    cl::core::GenderPool required_gender_pool = cl::core::GenderPool::Men;
+};
+
 // Optional substitute & reserve limits applied on top of core Ruleset/AuctionPreset.
-// Set max_substitutes = 0 to represent rulesets that do not permit named substitutes.
+// Set allow_substitutes = false or max_substitutes = 0 when substitutes are not permitted.
 struct MatchdaySelectionLimits {
     std::int32_t max_substitutes = 4;
     std::int32_t max_reserves    = 10;
@@ -36,18 +51,24 @@ struct SquadSummary {
     std::map<cl::core::PrimaryRole, std::int32_t> role_counts;
 };
 
-// Helper predicates (single consistent definition across squad & XI validation)
-bool is_wicketkeeper_option(const cl::core::Player& player) noexcept;
-bool is_bowling_option(const cl::core::Player& player) noexcept;
+// Helper predicates (single consistent definition driven by configurable SquadRulesPolicy)
+bool is_wicketkeeper_option(const cl::core::Player& player,
+                            const SquadRulesPolicy& policy = {}) noexcept;
+bool is_bowling_option(const cl::core::Player& player,
+                       const SquadRulesPolicy& policy = {}) noexcept;
 
-// m06_career_world Lite: Team Creation, Squad Registration & Playing XI Validation.
+// m06_career_world Lite: Team Creation, Squad Registration, Transfers & Playing XI Validation.
 // Pure C++20, zero Unreal Engine / OS dependencies; reuses m01_core_types directly.
 class TeamManager {
 public:
-    // --- Team creation & editing ---
-    cl::core::Result<bool> create_team(const cl::core::Team& team);
-    cl::core::Result<bool> register_teams(const std::vector<cl::core::Team>& teams);
+    // --- Team creation, category & editing ---
+    cl::core::Result<bool> create_team(const cl::core::Team& team,
+                                       TeamCategory category = TeamCategory::Franchise);
+    cl::core::Result<bool> register_teams(const std::vector<cl::core::Team>& teams,
+                                          TeamCategory default_category = TeamCategory::Franchise);
     cl::core::Result<bool> update_team(const cl::core::Team& updated);
+    cl::core::Result<bool> set_team_category(const cl::core::TeamId& team_id, TeamCategory category);
+    std::optional<TeamCategory> get_team_category(const cl::core::TeamId& team_id) const noexcept;
     cl::core::Result<bool> remove_team(const cl::core::TeamId& team_id);
 
     const cl::core::Team* find_team(const cl::core::TeamId& team_id) const noexcept;
@@ -60,41 +81,52 @@ public:
     const cl::core::Player* find_player(const cl::core::PlayerId& player_id) const noexcept;
     std::size_t player_count() const noexcept { return players_.size(); }
 
-    // --- Squad registration & player assignment ---
+    // --- Squad registration, assignment & atomic player transfer ---
     cl::core::Result<bool> assign_player_to_team(const cl::core::TeamId& team_id,
                                                  const cl::core::PlayerId& player_id,
-                                                 const cl::core::AuctionPreset& preset);
+                                                 const cl::core::AuctionPreset& preset,
+                                                 const SquadRulesPolicy& policy = {});
     cl::core::Result<bool> unassign_player_from_team(const cl::core::TeamId& team_id,
                                                      const cl::core::PlayerId& player_id);
+    cl::core::Result<bool> transfer_player(const cl::core::TeamId& from_team_id,
+                                           const cl::core::TeamId& to_team_id,
+                                           const cl::core::PlayerId& player_id,
+                                           const cl::core::AuctionPreset& target_preset,
+                                           const SquadRulesPolicy& target_policy = {});
 
     std::vector<cl::core::PlayerId> get_squad_ids(const cl::core::TeamId& team_id) const;
     std::vector<cl::core::PlayerId> get_unassigned_player_ids() const;
     std::optional<cl::core::TeamId> find_player_team(const cl::core::PlayerId& player_id) const;
-    SquadSummary summarize_squad(const cl::core::TeamId& team_id) const;
+    SquadSummary summarize_squad(const cl::core::TeamId& team_id,
+                                 const SquadRulesPolicy& policy = {}) const;
 
     // --- Squad validation ---
     cl::core::ValidationReport validate_squad(const cl::core::TeamId& team_id,
                                               const cl::core::AuctionPreset& auction_preset,
-                                              const cl::core::XIRestrictions& xi_rules) const;
+                                              const cl::core::XIRestrictions& xi_rules,
+                                              const SquadRulesPolicy& policy = {}) const;
 
     // --- Playing XI, substitute & reserve validation and storage ---
     cl::core::ValidationReport validate_matchday_selection(
         const cl::core::TeamId& team_id,
         const MatchdaySelection& selection,
         const cl::core::XIRestrictions& xi_rules,
-        const MatchdaySelectionLimits& limits = {}) const;
+        const MatchdaySelectionLimits& limits = {},
+        const SquadRulesPolicy& policy = {}) const;
 
     cl::core::Result<bool> set_matchday_selection(
         const cl::core::TeamId& team_id,
         const MatchdaySelection& selection,
         const cl::core::XIRestrictions& xi_rules,
-        const MatchdaySelectionLimits& limits = {});
+        const MatchdaySelectionLimits& limits = {},
+        const SquadRulesPolicy& policy = {});
 
     const MatchdaySelection* get_matchday_selection(const cl::core::TeamId& team_id) const noexcept;
     std::vector<cl::core::PlayerId> get_unselected_squad_ids(const cl::core::TeamId& team_id) const;
 
 private:
     std::map<cl::core::TeamId, cl::core::Team> teams_;
+    std::map<cl::core::TeamId, TeamCategory> team_categories_;
     std::map<cl::core::PlayerId, cl::core::Player> players_;
     std::map<cl::core::TeamId, std::vector<cl::core::PlayerId>> squads_;
     std::map<cl::core::PlayerId, cl::core::TeamId> player_to_team_;

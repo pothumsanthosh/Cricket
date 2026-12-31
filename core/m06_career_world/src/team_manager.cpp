@@ -25,17 +25,26 @@ void erase_id(std::vector<cl::core::PlayerId>& vec, const cl::core::PlayerId& id
 
 } // namespace
 
-bool is_wicketkeeper_option(const cl::core::Player& player) noexcept {
-    return player.primary_role == cl::core::PrimaryRole::Wicketkeeper ||
-           player.ratings.keeping >= 60;
+bool is_wicketkeeper_option(const cl::core::Player& player,
+                            const SquadRulesPolicy& policy) noexcept {
+    if (player.ratings.keeping >= policy.min_keeper_rating) {
+        return true;
+    }
+    return player.primary_role == cl::core::PrimaryRole::Wicketkeeper &&
+           policy.min_keeper_rating <= 60;
 }
 
-bool is_bowling_option(const cl::core::Player& player) noexcept {
-    return player.bowling_style != cl::core::BowlingStyle::None;
+bool is_bowling_option(const cl::core::Player& player,
+                       const SquadRulesPolicy& policy) noexcept {
+    if (player.bowling_style == cl::core::BowlingStyle::None) {
+        return false;
+    }
+    return player.ratings.bowl_accuracy >= policy.min_bowler_accuracy;
 }
 
-// ---------------- Team creation & editing ----------------
-cl::core::Result<bool> TeamManager::create_team(const cl::core::Team& team) {
+// ---------------- Team creation, category & editing ----------------
+cl::core::Result<bool> TeamManager::create_team(const cl::core::Team& team,
+                                                TeamCategory category) {
     if (teams_.contains(team.id)) {
         return cl::core::Result<bool>::fail(
             cl::core::ErrorCode::DuplicateId,
@@ -52,12 +61,13 @@ cl::core::Result<bool> TeamManager::create_team(const cl::core::Team& team) {
         );
     }
     teams_.insert_or_assign(team.id, team);
+    team_categories_.insert_or_assign(team.id, category);
     squads_.try_emplace(team.id);
     return cl::core::Result<bool>::ok(true);
 }
 
-cl::core::Result<bool> TeamManager::register_teams(const std::vector<cl::core::Team>& teams) {
-    // Validate whole batch first via m01_core_types (reuses single source of truth)
+cl::core::Result<bool> TeamManager::register_teams(const std::vector<cl::core::Team>& teams,
+                                                   TeamCategory default_category) {
     const auto rep = cl::core::validate_teams(teams);
     if (!rep.valid()) {
         return cl::core::Result<bool>::fail(
@@ -77,6 +87,7 @@ cl::core::Result<bool> TeamManager::register_teams(const std::vector<cl::core::T
     }
     for (const auto& t : teams) {
         teams_.insert_or_assign(t.id, t);
+        team_categories_.insert_or_assign(t.id, default_category);
         squads_.try_emplace(t.id);
     }
     return cl::core::Result<bool>::ok(true);
@@ -99,9 +110,28 @@ cl::core::Result<bool> TeamManager::update_team(const cl::core::Team& updated) {
             "TEAM_VALIDATION_FAILED"
         );
     }
-    // Preserve immutable TeamId and existing squad/matchday assignments untouched
     it->second = updated;
     return cl::core::Result<bool>::ok(true);
+}
+
+cl::core::Result<bool> TeamManager::set_team_category(const cl::core::TeamId& team_id,
+                                                      TeamCategory category) {
+    if (!teams_.contains(team_id)) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidReference,
+            "Unknown team: " + team_id,
+            "TEAM_NOT_FOUND"
+        );
+    }
+    team_categories_.insert_or_assign(team_id, category);
+    return cl::core::Result<bool>::ok(true);
+}
+
+std::optional<TeamCategory> TeamManager::get_team_category(
+    const cl::core::TeamId& team_id) const noexcept {
+    auto it = team_categories_.find(team_id);
+    if (it == team_categories_.end()) return std::nullopt;
+    return it->second;
 }
 
 cl::core::Result<bool> TeamManager::remove_team(const cl::core::TeamId& team_id) {
@@ -120,6 +150,7 @@ cl::core::Result<bool> TeamManager::remove_team(const cl::core::TeamId& team_id)
         squads_.erase(sq);
     }
     selections_.erase(team_id);
+    team_categories_.erase(team_id);
     teams_.erase(it);
     return cl::core::Result<bool>::ok(true);
 }
@@ -190,10 +221,11 @@ const cl::core::Player* TeamManager::find_player(const cl::core::PlayerId& playe
     return (it == players_.end()) ? nullptr : &it->second;
 }
 
-// ---------------- Squad assignment ----------------
+// ---------------- Squad assignment & atomic transfer ----------------
 cl::core::Result<bool> TeamManager::assign_player_to_team(const cl::core::TeamId& team_id,
                                                           const cl::core::PlayerId& player_id,
-                                                          const cl::core::AuctionPreset& preset) {
+                                                          const cl::core::AuctionPreset& preset,
+                                                          const SquadRulesPolicy& policy) {
     if (!teams_.contains(team_id)) {
         return cl::core::Result<bool>::fail(
             cl::core::ErrorCode::InvalidReference,
@@ -214,6 +246,13 @@ cl::core::Result<bool> TeamManager::assign_player_to_team(const cl::core::TeamId
             cl::core::ErrorCode::DuplicateId,
             "Player " + player_id + " already assigned to " + existing->second,
             "PLAYER_ALREADY_ASSIGNED"
+        );
+    }
+    if (policy.enforce_gender_pool && player->gender_pool != policy.required_gender_pool) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue,
+            "Player gender pool does not match competition ruleset: " + player_id,
+            "PLAYER_POOL_MISMATCH"
         );
     }
 
@@ -269,7 +308,6 @@ cl::core::Result<bool> TeamManager::unassign_player_from_team(const cl::core::Te
     erase_id(sq->second, player_id);
     player_to_team_.erase(owner);
 
-    // Maintain matchday selection integrity if player was listed in XI / subs / reserves
     if (auto sel = selections_.find(team_id); sel != selections_.end()) {
         auto& s = sel->second;
         const bool was_in_xi =
@@ -278,12 +316,93 @@ cl::core::Result<bool> TeamManager::unassign_player_from_team(const cl::core::Te
         erase_id(s.substitute_ids, player_id);
         erase_id(s.reserve_ids, player_id);
         if (was_in_xi) {
-            // Removing a Playing XI member invalidates the saved XI cleanly
             selections_.erase(sel);
         }
     }
 
     return cl::core::Result<bool>::ok(true);
+}
+
+cl::core::Result<bool> TeamManager::transfer_player(const cl::core::TeamId& from_team_id,
+                                                    const cl::core::TeamId& to_team_id,
+                                                    const cl::core::PlayerId& player_id,
+                                                    const cl::core::AuctionPreset& target_preset,
+                                                    const SquadRulesPolicy& target_policy) {
+    if (from_team_id == to_team_id) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue,
+            "Cannot transfer a player to the same team: " + from_team_id,
+            "TRANSFER_SAME_TEAM"
+        );
+    }
+    if (!teams_.contains(from_team_id)) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidReference,
+            "Unknown source team: " + from_team_id,
+            "TEAM_NOT_FOUND"
+        );
+    }
+    if (!teams_.contains(to_team_id)) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidReference,
+            "Unknown target team: " + to_team_id,
+            "TEAM_NOT_FOUND"
+        );
+    }
+    const auto* player = find_player(player_id);
+    if (!player) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidReference,
+            "Unknown player: " + player_id,
+            "PLAYER_NOT_FOUND"
+        );
+    }
+    auto owner = player_to_team_.find(player_id);
+    if (owner == player_to_team_.end() || owner->second != from_team_id) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidReference,
+            "Player " + player_id + " is not owned by source team " + from_team_id,
+            "PLAYER_NOT_IN_SQUAD"
+        );
+    }
+
+    // Pre-validate target team constraints BEFORE modifying source team (atomic transfer)
+    if (target_policy.enforce_gender_pool &&
+        player->gender_pool != target_policy.required_gender_pool) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue,
+            "Player gender pool does not match target competition ruleset: " + player_id,
+            "PLAYER_POOL_MISMATCH"
+        );
+    }
+    const auto& dst_squad = squads_[to_team_id];
+    if (static_cast<std::int32_t>(dst_squad.size()) >= target_preset.max_squad) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::OutOfRange,
+            "Target team squad is full (" + std::to_string(target_preset.max_squad) + ")",
+            cl::core::loc::kBidErrSquadFull
+        );
+    }
+    if (player->is_overseas_in_default_league) {
+        std::int32_t overseas = 0;
+        for (const auto& pid : dst_squad) {
+            if (const auto* member = find_player(pid); member && member->is_overseas_in_default_league) {
+                ++overseas;
+            }
+        }
+        if (overseas >= target_preset.max_overseas_squad) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::OutOfRange,
+                "Target team overseas cap reached (" +
+                    std::to_string(target_preset.max_overseas_squad) + ")",
+                cl::core::loc::kBidErrOverseasCap
+            );
+        }
+    }
+
+    auto rem = unassign_player_from_team(from_team_id, player_id);
+    if (!rem) return rem;
+    return assign_player_to_team(to_team_id, player_id, target_preset, target_policy);
 }
 
 std::vector<cl::core::PlayerId> TeamManager::get_squad_ids(const cl::core::TeamId& team_id) const {
@@ -307,7 +426,8 @@ std::optional<cl::core::TeamId> TeamManager::find_player_team(const cl::core::Pl
     return it->second;
 }
 
-SquadSummary TeamManager::summarize_squad(const cl::core::TeamId& team_id) const {
+SquadSummary TeamManager::summarize_squad(const cl::core::TeamId& team_id,
+                                          const SquadRulesPolicy& policy) const {
     SquadSummary s;
     s.team_id = team_id;
     auto it = squads_.find(team_id);
@@ -319,8 +439,8 @@ SquadSummary TeamManager::summarize_squad(const cl::core::TeamId& team_id) const
         ++s.total_players;
         if (p->is_overseas_in_default_league) ++s.overseas_players;
         else ++s.domestic_players;
-        if (is_wicketkeeper_option(*p)) ++s.wicketkeepers;
-        if (is_bowling_option(*p)) ++s.bowling_options;
+        if (is_wicketkeeper_option(*p, policy)) ++s.wicketkeepers;
+        if (is_bowling_option(*p, policy)) ++s.bowling_options;
         ++s.role_counts[p->primary_role];
     }
     return s;
@@ -330,7 +450,8 @@ SquadSummary TeamManager::summarize_squad(const cl::core::TeamId& team_id) const
 cl::core::ValidationReport TeamManager::validate_squad(
     const cl::core::TeamId& team_id,
     const cl::core::AuctionPreset& auction_preset,
-    const cl::core::XIRestrictions& xi_rules) const {
+    const cl::core::XIRestrictions& xi_rules,
+    const SquadRulesPolicy& policy) const {
     cl::core::ValidationReport rep;
     if (!teams_.contains(team_id)) {
         rep.add(cl::core::ErrorCode::InvalidReference, "team_id", "Unknown team: " + team_id);
@@ -353,9 +474,13 @@ cl::core::ValidationReport TeamManager::validate_squad(
             rep.add(cl::core::ErrorCode::InvalidReference, "squad", "Unknown player: " + pid);
             continue;
         }
+        if (policy.enforce_gender_pool && p->gender_pool != policy.required_gender_pool) {
+            rep.add(cl::core::ErrorCode::InvalidValue, "squad.gender_pool",
+                    "Player does not match competition gender pool: " + pid);
+        }
         if (p->is_overseas_in_default_league) ++overseas;
-        if (is_wicketkeeper_option(*p)) ++keepers;
-        if (is_bowling_option(*p)) ++bowlers;
+        if (is_wicketkeeper_option(*p, policy)) ++keepers;
+        if (is_bowling_option(*p, policy)) ++bowlers;
     }
 
     const auto count = static_cast<std::int32_t>(seen.size());
@@ -392,7 +517,8 @@ cl::core::ValidationReport TeamManager::validate_matchday_selection(
     const cl::core::TeamId& team_id,
     const MatchdaySelection& selection,
     const cl::core::XIRestrictions& xi_rules,
-    const MatchdaySelectionLimits& limits) const {
+    const MatchdaySelectionLimits& limits,
+    const SquadRulesPolicy& policy) const {
     cl::core::ValidationReport rep;
     if (!teams_.contains(team_id)) {
         rep.add(cl::core::ErrorCode::InvalidReference, "team_id", "Unknown team: " + team_id);
@@ -402,7 +528,6 @@ cl::core::ValidationReport TeamManager::validate_matchday_selection(
     const auto squad_vec = get_squad_ids(team_id);
     const std::set<cl::core::PlayerId> squad_set(squad_vec.begin(), squad_vec.end());
 
-    // 1. Playing XI size & membership
     const auto& xi = selection.xi;
     if (static_cast<std::int32_t>(xi.playing_xi_ids.size()) != xi_rules.xi_size) {
         rep.add(cl::core::ErrorCode::OutOfRange, "xi.playing_xi_ids",
@@ -427,9 +552,13 @@ cl::core::ValidationReport TeamManager::validate_matchday_selection(
         }
         const auto* p = find_player(pid);
         if (!p) continue;
+        if (policy.enforce_gender_pool && p->gender_pool != policy.required_gender_pool) {
+            rep.add(cl::core::ErrorCode::InvalidValue, "xi.gender_pool",
+                    "Player does not match competition gender pool: " + pid);
+        }
         if (p->is_overseas_in_default_league) ++xi_overseas;
-        if (is_wicketkeeper_option(*p)) ++xi_keepers;
-        if (is_bowling_option(*p)) ++xi_bowlers;
+        if (is_wicketkeeper_option(*p, policy)) ++xi_keepers;
+        if (is_bowling_option(*p, policy)) ++xi_bowlers;
     }
 
     if (xi_overseas > xi_rules.max_overseas_xi) {
@@ -448,7 +577,6 @@ cl::core::ValidationReport TeamManager::validate_matchday_selection(
                     " bowling option(s)");
     }
 
-    // 2. Captain & wicketkeeper designations
     if (xi.captain_id.empty() || !xi_set.contains(xi.captain_id)) {
         rep.add(cl::core::ErrorCode::InvalidReference, "xi.captain_id",
                 "Captain must be a member of the Playing XI");
@@ -456,12 +584,12 @@ cl::core::ValidationReport TeamManager::validate_matchday_selection(
     if (xi.wicketkeeper_id.empty() || !xi_set.contains(xi.wicketkeeper_id)) {
         rep.add(cl::core::ErrorCode::InvalidReference, "xi.wicketkeeper_id",
                 "Designated wicketkeeper must be a member of the Playing XI");
-    } else if (const auto* wk = find_player(xi.wicketkeeper_id); wk && !is_wicketkeeper_option(*wk)) {
+    } else if (const auto* wk = find_player(xi.wicketkeeper_id);
+               wk && !is_wicketkeeper_option(*wk, policy)) {
         rep.add(cl::core::ErrorCode::InvalidValue, "xi.wicketkeeper_id",
                 "Designated wicketkeeper lacks keeping capability: " + xi.wicketkeeper_id);
     }
 
-    // 3. Batting order (if specified, must be exact permutation of Playing XI)
     if (!xi.batting_order_ids.empty()) {
         std::set<cl::core::PlayerId> order_set;
         if (xi.batting_order_ids.size() != xi.playing_xi_ids.size()) {
@@ -479,7 +607,6 @@ cl::core::ValidationReport TeamManager::validate_matchday_selection(
         }
     }
 
-    // 4. Bowling priority (if specified, unique players in XI capable of bowling)
     if (!xi.bowling_priority_ids.empty()) {
         std::set<cl::core::PlayerId> bowl_set;
         for (const auto& pid : xi.bowling_priority_ids) {
@@ -489,14 +616,13 @@ cl::core::ValidationReport TeamManager::validate_matchday_selection(
             } else if (!xi_set.contains(pid)) {
                 rep.add(cl::core::ErrorCode::InvalidReference, "xi.bowling_priority_ids",
                         "Bowling priority player not in Playing XI: " + pid);
-            } else if (const auto* bp = find_player(pid); bp && !is_bowling_option(*bp)) {
+            } else if (const auto* bp = find_player(pid); bp && !is_bowling_option(*bp, policy)) {
                 rep.add(cl::core::ErrorCode::InvalidValue, "xi.bowling_priority_ids",
                         "Player cannot bowl: " + pid);
             }
         }
     }
 
-    // 5. Substitutes & reserves validation
     std::set<cl::core::PlayerId> used = xi_set;
 
     if (!limits.allow_substitutes && !selection.substitute_ids.empty()) {
@@ -513,6 +639,11 @@ cl::core::ValidationReport TeamManager::validate_matchday_selection(
         } else if (!used.insert(pid).second) {
             rep.add(cl::core::ErrorCode::DuplicateId, "substitute_ids",
                     "Substitute duplicates an XI or substitute player: " + pid);
+        } else if (policy.enforce_gender_pool) {
+            if (const auto* p = find_player(pid); p && p->gender_pool != policy.required_gender_pool) {
+                rep.add(cl::core::ErrorCode::InvalidValue, "substitute_ids",
+                        "Substitute gender pool mismatch: " + pid);
+            }
         }
     }
 
@@ -540,8 +671,9 @@ cl::core::Result<bool> TeamManager::set_matchday_selection(
     const cl::core::TeamId& team_id,
     const MatchdaySelection& selection,
     const cl::core::XIRestrictions& xi_rules,
-    const MatchdaySelectionLimits& limits) {
-    const auto rep = validate_matchday_selection(team_id, selection, xi_rules, limits);
+    const MatchdaySelectionLimits& limits,
+    const SquadRulesPolicy& policy) {
+    const auto rep = validate_matchday_selection(team_id, selection, xi_rules, limits, policy);
     if (!rep.valid()) {
         return cl::core::Result<bool>::fail(
             rep.issues.front().code,
