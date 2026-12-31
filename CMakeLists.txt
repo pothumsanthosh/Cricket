@@ -27,9 +27,11 @@ option(CL_BUILD_CLI "Build headless CLI test and balance harness" ON)
 # Engine-independent pure C++20 core modules
 add_subdirectory(core/m01_core_types)
 add_subdirectory(core/m06_career_world)
+add_subdirectory(core/m05_auction_engine)
 
 enable_testing()
 if(CL_BUILD_TESTS)
     add_subdirectory(tests/unit)
+    add_subdirectory(tests/invariants)
 endif()
 message(STATUS "Cricket Legends CMake skeleton configured (C++20, BuildType=${CMAKE_BUILD_TYPE})")
