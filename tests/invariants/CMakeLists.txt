@@ -29,3 +29,15 @@ target_compile_definitions(test_ai_auction_sim
 )
 
 add_test(NAME invariant_m07_ai_auction_sim COMMAND test_ai_auction_sim)
+
+add_executable(test_rules_physics_sanity
+    test_rules_physics_sanity.cpp
+)
+
+target_link_libraries(test_rules_physics_sanity
+    PRIVATE
+        cl::m02_rules_engine
+        cl::m03_ball_physics
+)
+
+add_test(NAME invariant_m02_m03_delivery_sanity COMMAND test_rules_physics_sanity)

@@ -61,3 +61,30 @@ target_compile_definitions(test_m07_ai_decision_core
 )
 
 add_test(NAME unit_m07_ai_decision_core COMMAND test_m07_ai_decision_core)
+
+add_executable(test_m02_rules_engine
+    test_m02_rules_engine.cpp
+)
+
+target_link_libraries(test_m02_rules_engine
+    PRIVATE
+        cl::m02_rules_engine
+)
+
+target_compile_definitions(test_m02_rules_engine
+    PRIVATE
+        CL_PROJECT_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+)
+
+add_test(NAME unit_m02_rules_engine COMMAND test_m02_rules_engine)
+
+add_executable(test_m03_ball_physics
+    test_m03_ball_physics.cpp
+)
+
+target_link_libraries(test_m03_ball_physics
+    PRIVATE
+        cl::m03_ball_physics
+)
+
+add_test(NAME unit_m03_ball_physics COMMAND test_m03_ball_physics)
