@@ -13,3 +13,19 @@ target_compile_definitions(test_m01_core_types
 )
 
 add_test(NAME unit_m01_core_types COMMAND test_m01_core_types)
+
+add_executable(test_m06_career_world
+    test_m06_career_world.cpp
+)
+
+target_link_libraries(test_m06_career_world
+    PRIVATE
+        cl::m06_career_world
+)
+
+target_compile_definitions(test_m06_career_world
+    PRIVATE
+        CL_PROJECT_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+)
+
+add_test(NAME unit_m06_career_world COMMAND test_m06_career_world)

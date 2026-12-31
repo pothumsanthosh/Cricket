@@ -26,6 +26,7 @@ option(CL_BUILD_CLI "Build headless CLI test and balance harness" ON)
 
 # Engine-independent pure C++20 core modules
 add_subdirectory(core/m01_core_types)
+add_subdirectory(core/m06_career_world)
 
 enable_testing()
 if(CL_BUILD_TESTS)
