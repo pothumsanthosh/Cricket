@@ -16,7 +16,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # Strict warnings matching portable UE5 / cross-platform discipline
 if(MSVC)
-    add_compile_options(/W4 /permissive- /utf-8 /EHsc)
+    add_compile_options(/W4 /permissive- /utf-8 /EHsc /Zc:__cplusplus)
 else()
     add_compile_options(-Wall -Wextra -Wpedantic)
 endif()
@@ -24,8 +24,11 @@ endif()
 option(CL_BUILD_TESTS "Build automated unit, invariant, and determinism tests" ON)
 option(CL_BUILD_CLI "Build headless CLI test and balance harness" ON)
 
-# Phase 1 module subdirectories will be enabled incrementally in Sprints 1.1 - 1.8.
-# Keeping root CMakeLists strictly clean and UE5-independent (zero Unreal headers).
+# Engine-independent pure C++20 core modules
+add_subdirectory(core/m01_core_types)
 
 enable_testing()
+if(CL_BUILD_TESTS)
+    add_subdirectory(tests/unit)
+endif()
 message(STATUS "Cricket Legends CMake skeleton configured (C++20, BuildType=${CMAKE_BUILD_TYPE})")
