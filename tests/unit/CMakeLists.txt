@@ -45,3 +45,19 @@ target_compile_definitions(test_m05_auction_engine
 )
 
 add_test(NAME unit_m05_auction_engine COMMAND test_m05_auction_engine)
+
+add_executable(test_m07_ai_decision_core
+    test_m07_ai_decision_core.cpp
+)
+
+target_link_libraries(test_m07_ai_decision_core
+    PRIVATE
+        cl::m07_ai_decision_core
+)
+
+target_compile_definitions(test_m07_ai_decision_core
+    PRIVATE
+        CL_PROJECT_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+)
+
+add_test(NAME unit_m07_ai_decision_core COMMAND test_m07_ai_decision_core)

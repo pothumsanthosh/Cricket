@@ -28,6 +28,7 @@ option(CL_BUILD_CLI "Build headless CLI test and balance harness" ON)
 add_subdirectory(core/m01_core_types)
 add_subdirectory(core/m06_career_world)
 add_subdirectory(core/m05_auction_engine)
+add_subdirectory(core/m07_ai_decision_core)
 
 enable_testing()
 if(CL_BUILD_TESTS)

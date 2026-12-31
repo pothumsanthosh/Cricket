@@ -13,3 +13,19 @@ target_compile_definitions(test_auction_invariants
 )
 
 add_test(NAME invariant_m05_auction_fuzz COMMAND test_auction_invariants)
+
+add_executable(test_ai_auction_sim
+    test_ai_auction_sim.cpp
+)
+
+target_link_libraries(test_ai_auction_sim
+    PRIVATE
+        cl::m07_ai_decision_core
+)
+
+target_compile_definitions(test_ai_auction_sim
+    PRIVATE
+        CL_PROJECT_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+)
+
+add_test(NAME invariant_m07_ai_auction_sim COMMAND test_ai_auction_sim)
