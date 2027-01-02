@@ -88,3 +88,19 @@ target_link_libraries(test_m03_ball_physics
 )
 
 add_test(NAME unit_m03_ball_physics COMMAND test_m03_ball_physics)
+
+add_executable(test_m04_match_sim
+    test_m04_match_sim.cpp
+)
+
+target_link_libraries(test_m04_match_sim
+    PRIVATE
+        cl::m04_match_sim
+)
+
+target_include_directories(test_m04_match_sim
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/tests/common
+)
+
+add_test(NAME unit_m04_match_sim COMMAND test_m04_match_sim)

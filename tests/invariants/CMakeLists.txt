@@ -41,3 +41,19 @@ target_link_libraries(test_rules_physics_sanity
 )
 
 add_test(NAME invariant_m02_m03_delivery_sanity COMMAND test_rules_physics_sanity)
+
+add_executable(test_match_invariants
+    test_match_invariants.cpp
+)
+
+target_link_libraries(test_match_invariants
+    PRIVATE
+        cl::m04_match_sim
+)
+
+target_include_directories(test_match_invariants
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/tests/common
+)
+
+add_test(NAME invariant_m04_match_audit COMMAND test_match_invariants)

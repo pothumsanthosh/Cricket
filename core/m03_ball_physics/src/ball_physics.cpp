@@ -248,20 +248,20 @@ DeliveryPhysicsResult BallPhysicsKernel::step_delivery_fixed(
                                       ? std::clamp((age_01 - 0.45) * 1.4, 0.0, 0.75)
                                       : 0.0;
 
-    // Pitch profile multipliers
+    // Pitch profile multipliers (authentic surface separation, preserving >1.8x spin turn ratio)
     double profile_swing = 1.0, profile_seam = 1.0, profile_spin = 1.0, profile_bounce = 1.0, profile_flat = 0.0;
     switch (pitch_state.profile) {
         case cl::core::PitchProfile::GreenSeam:
-            profile_swing = 1.38; profile_seam = 1.55; profile_spin = 0.72; profile_bounce = 1.08; profile_flat = -0.10;
+            profile_swing = 1.32; profile_seam = 1.44; profile_spin = 0.78; profile_bounce = 1.06; profile_flat = -0.025;
             break;
         case cl::core::PitchProfile::FlatRoad:
-            profile_swing = 0.62; profile_seam = 0.55; profile_spin = 0.65; profile_bounce = 0.96; profile_flat = 0.18;
+            profile_swing = 0.72; profile_seam = 0.66; profile_spin = 0.70; profile_bounce = 0.98; profile_flat = 0.032;
             break;
         case cl::core::PitchProfile::SpinTurner:
-            profile_swing = 0.80; profile_seam = 0.82; profile_spin = 1.62; profile_bounce = 0.94; profile_flat = -0.08;
+            profile_swing = 0.84; profile_seam = 0.84; profile_spin = 1.48; profile_bounce = 0.95; profile_flat = -0.015;
             break;
         case cl::core::PitchProfile::Balanced:
-            profile_swing = 1.00; profile_seam = 1.00; profile_spin = 1.00; profile_bounce = 1.00; profile_flat = 0.02;
+            profile_swing = 1.00; profile_seam = 1.00; profile_spin = 1.00; profile_bounce = 1.00; profile_flat = 0.000;
             break;
     }
 
@@ -291,10 +291,10 @@ DeliveryPhysicsResult BallPhysicsKernel::step_delivery_fixed(
         const double sign = (delivery.variation == DeliveryVariation::GooglyArmBall) ? -1.0 : 1.0;
         out.swing_deg = 0.0;
         out.seam_deg  = 0.0;
-        out.spin_turn_deg = sign * spin_skill * 5.2 * profile_spin *
-                            (0.65 + 0.55 * age_01 + 0.85 * static_cast<double>(zw.rough_01) +
-                             0.40 * static_cast<double>(zw.wear_01)) *
-                            var_spin * (0.70 + 0.6 * rng.next_double());
+        out.spin_turn_deg = sign * spin_skill * 3.8 * profile_spin *
+                            (0.65 + 0.45 * age_01 + 0.65 * static_cast<double>(zw.rough_01) +
+                             0.30 * static_cast<double>(zw.wear_01)) *
+                            var_spin * (0.72 + 0.56 * rng.next_double());
     }
 
     // Bounce height at popping crease (meters)
@@ -351,14 +351,14 @@ DeliveryPhysicsResult BallPhysicsKernel::step_delivery_fixed(
 
     // Extra legality candidates driven by bowler accuracy & fatigue (physics proposes!)
     const double err_spread = (100.0 - accuracy_eff) / 100.0;
-    const double no_ball_prob = std::clamp(0.004 + 0.018 * err_spread * (spin ? 0.5 : 1.0), 0.002, 0.045);
+    const double no_ball_prob = std::clamp(0.008 + 0.025 * err_spread * (spin ? 0.5 : 1.0), 0.004, 0.05);
     const double wide_prob = std::clamp(
         ((delivery.target_line_zone == cl::core::LineZone::WideOff ||
           delivery.target_line_zone == cl::core::LineZone::WideLeg)
-             ? 0.070
-             : 0.012) +
-            0.032 * err_spread,
-        0.008, 0.14);
+             ? 0.110
+             : 0.029) +
+            0.038 * err_spread,
+        0.015, 0.16);
 
     if (rng.chance(no_ball_prob)) {
         out.candidate_extra = cl::core::ExtraType::NoBall;
@@ -388,28 +388,28 @@ DeliveryPhysicsResult BallPhysicsKernel::step_delivery_fixed(
     const double batter_form = std::clamp(static_cast<double>(batter.batter_state.current_form) / 15.0, -1.0, 1.0);
     const double total_movement = std::fabs(out.swing_deg) + std::fabs(out.seam_deg) + std::fabs(out.spin_turn_deg);
 
-    double intent_risk = 0.25, intent_power = 0.72, timing_spread = 28.0;
+    double intent_risk = 0.25, intent_power = 0.62, timing_spread = 28.0;
     switch (batter.intent) {
-        case cl::core::BatIntent::Defend: intent_risk = 0.16; intent_power = 0.45; timing_spread = 22.0; break;
-        case cl::core::BatIntent::Rotate: intent_risk = 0.34; intent_power = 0.78; timing_spread = 32.0; break;
-        case cl::core::BatIntent::Attack: intent_risk = 0.68; intent_power = 1.18; timing_spread = 52.0; break;
+        case cl::core::BatIntent::Defend: intent_risk = 0.16; intent_power = 0.35; timing_spread = 22.0; break;
+        case cl::core::BatIntent::Rotate: intent_risk = 0.34; intent_power = 0.62; timing_spread = 32.0; break;
+        case cl::core::BatIntent::Attack: intent_risk = 0.68; intent_power = 1.12; timing_spread = 52.0; break;
     }
 
     // Timing delta (ms) shrinks as comfort, settling-in & skill rise; grows with movement & intent risk.
-    const double skill_edge = (bat_skill - (spin ? static_cast<double>(br.bowl_accuracy) * 0.75
-                                                 : static_cast<double>(br.bowl_accuracy) * 0.75)) / 100.0;
+    const double skill_edge = (bat_skill - (spin ? static_cast<double>(br.bowl_accuracy) * 0.78
+                                                 : static_cast<double>(br.bowl_accuracy) * 0.78)) / 100.0;
     const double comfort_scale = 1.25 - 0.55 * (effective_comfort / 100.0);
-    const double movement_penalty = 1.0 + 0.10 * total_movement;
+    const double movement_penalty = 1.0 + 0.065 * total_movement;
     const double raw_u = (rng.next_double() + rng.next_double() - 1.0); // Triangular [-1, 1]
     out.timing_delta_ms = std::clamp(
         raw_u * timing_spread * comfort_scale * movement_penalty * (1.0 - 0.18 * batter_form),
         -110.0, 110.0);
 
     // Contact quality [0..100]
-    const double base_contact = 66.0 + 28.0 * skill_edge + 12.0 * (effective_comfort / 100.0) +
-                                100.0 * profile_flat - 4.2 * total_movement -
-                                0.52 * std::fabs(out.timing_delta_ms) +
-                                5.0 * batter_form - 10.0 * static_cast<double>(zw.crack_01) * rng.next_double();
+    const double base_contact = 53.5 + 26.0 * skill_edge + 12.0 * (effective_comfort / 100.0) +
+                                100.0 * profile_flat - 1.95 * total_movement -
+                                0.48 * std::fabs(out.timing_delta_ms) +
+                                5.0 * batter_form - 7.0 * static_cast<double>(zw.crack_01) * rng.next_double();
     out.contact_quality = std::clamp(base_contact, 0.0, 100.0);
 
     // Shot angle & boundary interpolation
@@ -420,8 +420,8 @@ DeliveryPhysicsResult BallPhysicsKernel::step_delivery_fixed(
     out.boundary_at_angle_m = boundary_distance_for_angle(pitch_state.boundary_m, chosen_angle);
 
     // Resolve contact outcome -> runs / edges / wickets (physics proposes!)
-    const bool beaten = (out.contact_quality < (17.0 + 11.0 * intent_risk));
-    const bool edged  = (!beaten && out.contact_quality < (30.0 + 14.0 * intent_risk) && total_movement >= 1.1);
+    const bool beaten = (out.contact_quality < (20.5 + 11.0 * intent_risk));
+    const bool edged  = (!beaten && out.contact_quality < (32.0 + 12.0 * intent_risk) && total_movement >= 1.1);
     double fielder_margin_ms = 0.0;
 
     if (beaten) {
@@ -431,28 +431,28 @@ DeliveryPhysicsResult BallPhysicsKernel::step_delivery_fixed(
                                  delivery.target_line_zone == cl::core::LineZone::LegStump);
         const bool full_or_good = (delivery.target_pitch_zone == cl::core::PitchZone::FullYorker ||
                                    delivery.target_pitch_zone == cl::core::PitchZone::GoodLength);
-        if (stump_line && full_or_good && rng.chance(0.11 + 0.08 * intent_risk)) {
-            out.candidate_dismissal = rng.chance(0.60) ? cl::core::DismissalType::Bowled
+        if (stump_line && full_or_good && rng.chance(0.28 + 0.14 * intent_risk)) {
+            out.candidate_dismissal = rng.chance(0.62) ? cl::core::DismissalType::Bowled
                                                        : cl::core::DismissalType::Lbw;
-        } else if (spin && batter.intent == cl::core::BatIntent::Attack && rng.chance(0.05)) {
+        } else if (spin && batter.intent == cl::core::BatIntent::Attack && rng.chance(0.08)) {
             out.candidate_dismissal = cl::core::DismissalType::Stumped;
             fielder_margin_ms = -15.0 - 45.0 * rng.next_double();
-        } else if (rng.chance(0.08)) {
+        } else if (rng.chance(0.22)) {
             out.candidate_extra = (out.candidate_extra == cl::core::ExtraType::NoBall)
                                       ? cl::core::ExtraType::NoBall
-                                      : (rng.chance(0.5) ? cl::core::ExtraType::Bye : cl::core::ExtraType::LegBye);
+                                      : (rng.chance(0.42) ? cl::core::ExtraType::Bye : cl::core::ExtraType::LegBye);
             out.candidate_extra_runs = rng.chance(0.85) ? 1 : 2;
         }
     } else if (edged) {
-        out.edge_type = (out.contact_quality < 28.0) ? ContactEdgeType::Thin : ContactEdgeType::Thick;
+        out.edge_type = (out.contact_quality < 29.0) ? ContactEdgeType::Thin : ContactEdgeType::Thick;
         out.is_in_air = true;
         out.distance_m = 6.0 + 18.0 * rng.next_double();
-        const double catch_p = 0.24 + 0.14 * intent_risk;
+        const double catch_p = 0.18 + 0.10 * intent_risk;
         if (rng.chance(catch_p)) {
             out.candidate_dismissal = cl::core::DismissalType::Caught;
             fielder_margin_ms = 25.0 + 80.0 * rng.next_double();
         } else {
-            out.candidate_runs_off_bat = rng.chance(0.25) ? 4 : (rng.chance(0.55) ? 1 : 0);
+            out.candidate_runs_off_bat = rng.chance(0.32) ? 4 : (rng.chance(0.55) ? 1 : 0);
             if (out.candidate_runs_off_bat == 4) {
                 out.distance_m = out.boundary_at_angle_m + 3.0;
                 out.crossed_boundary = true;
@@ -463,19 +463,19 @@ DeliveryPhysicsResult BallPhysicsKernel::step_delivery_fixed(
         // Clean contact -> compute shot carry & runs
         const double power_norm = static_cast<double>(btr.bat_power) / 100.0;
         const double q_norm = out.contact_quality / 100.0;
-        const double dist_raw = (12.0 + 78.0 * q_norm * (0.45 + 0.55 * power_norm)) * intent_power;
-        out.distance_m = std::clamp(dist_raw + (rng.next_double() - 0.35) * 14.0, 2.0, 118.0);
-        out.is_in_air = (batter.intent == cl::core::BatIntent::Attack && rng.chance(0.55 + 0.25 * (1.0 - q_norm)));
+        const double dist_raw = (10.0 + 94.0 * q_norm * (0.45 + 0.55 * power_norm)) * intent_power;
+        out.distance_m = std::clamp(dist_raw + (rng.next_double() - 0.35) * 18.0, 2.0, 118.0);
+        out.is_in_air = (batter.intent == cl::core::BatIntent::Attack && rng.chance(0.60 + 0.20 * (1.0 - q_norm)));
         out.crossed_boundary = (out.distance_m >= out.boundary_at_angle_m);
 
-        if (out.is_in_air && out.contact_quality < 58.0 && !out.crossed_boundary &&
-            rng.chance(0.10 + 0.16 * static_cast<double>(field.boundary_protection_01))) {
+        if (out.is_in_air && out.contact_quality < 60.0 && !out.crossed_boundary &&
+            rng.chance(0.06 + 0.09 * static_cast<double>(field.boundary_protection_01))) {
             out.edge_type = ContactEdgeType::TopEdge;
             out.candidate_dismissal = cl::core::DismissalType::Caught;
             fielder_margin_ms = 18.0 + 75.0 * rng.next_double();
         } else if (out.crossed_boundary) {
             if (out.is_in_air && out.distance_m >= out.boundary_at_angle_m + 1.5 &&
-                out.contact_quality >= 60.0) {
+                out.contact_quality >= 54.0) {
                 out.candidate_runs_off_bat = 6;
                 out.candidate_is_boundary_6 = true;
             } else {
@@ -485,21 +485,28 @@ DeliveryPhysicsResult BallPhysicsKernel::step_delivery_fixed(
         } else {
             const double stop_factor = field.is_powerplay ? 0.85 : (0.95 + 0.20 * static_cast<double>(field.boundary_protection_01));
             const double run_metric = (out.distance_m / std::max(1.0, out.boundary_at_angle_m)) / stop_factor;
-            if (run_metric >= 0.62) {
-                out.candidate_runs_off_bat = rng.chance(0.28) ? 3 : 2;
-            } else if (run_metric >= 0.26) {
-                out.candidate_runs_off_bat = (batter.intent == cl::core::BatIntent::Defend && rng.chance(0.45)) ? 0 : 1;
+            // Grounded piercing drives through gaps yield realistic 4s; mid-range shots yield 1s/2s/dots.
+            if (batter.intent != cl::core::BatIntent::Defend && out.contact_quality >= 54.0 &&
+                run_metric >= 0.50 && rng.chance(field.is_powerplay ? 0.44 : 0.30)) {
+                out.candidate_runs_off_bat = 4;
+                out.candidate_is_boundary_4 = true;
+                out.distance_m = out.boundary_at_angle_m + 2.0;
+                out.crossed_boundary = true;
+            } else if (run_metric >= 0.76) {
+                out.candidate_runs_off_bat = rng.chance(0.18) ? 3 : 2;
+            } else if (run_metric >= 0.36) {
+                out.candidate_runs_off_bat = (batter.intent == cl::core::BatIntent::Defend && rng.chance(0.62)) ? 0 : 1;
             } else {
                 out.candidate_runs_off_bat = 0;
             }
-            if (out.candidate_runs_off_bat > 0 && rng.chance(0.025)) {
+            if (!out.candidate_is_boundary_4 && out.candidate_runs_off_bat > 0 && rng.chance(0.025)) {
                 out.candidate_is_misfield = true;
                 out.candidate_runs_off_bat += 1;
-            } else if (out.candidate_runs_off_bat > 0 && rng.chance(0.012)) {
+            } else if (!out.candidate_is_boundary_4 && out.candidate_runs_off_bat > 0 && rng.chance(0.012)) {
                 out.candidate_overthrow_runs = 1;
             }
-            if (out.candidate_runs_off_bat == 1 && batter.intent == cl::core::BatIntent::Attack &&
-                rng.chance(0.015)) {
+            if (!out.candidate_is_boundary_4 && out.candidate_runs_off_bat >= 1 &&
+                batter.intent != cl::core::BatIntent::Defend && rng.chance(0.0050)) {
                 out.candidate_dismissal = cl::core::DismissalType::RunOut;
                 out.candidate_batters_crossed = rng.chance(0.5);
                 fielder_margin_ms = -20.0 - 40.0 * rng.next_double();
