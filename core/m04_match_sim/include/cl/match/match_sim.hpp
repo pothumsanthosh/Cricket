@@ -16,6 +16,61 @@
 
 namespace cl::match {
 
+// Complete checkpoint of MatchSimEngine state for deterministic save/load/resume (M8).
+struct MatchTeamCheckpoint {
+    cl::core::Team team{};
+    cl::career::MatchdaySelection selection{};
+    std::vector<cl::core::Player> xi_players;
+    std::vector<cl::core::PlayerDynamicState> dyn_states;
+    std::vector<std::int32_t> legal_balls_bowled;
+    std::vector<std::int32_t> overs_completed;
+    std::set<cl::core::PlayerId> so_prior_bowlers;
+    std::set<cl::core::PlayerId> so_dismissed_batters;
+    std::int32_t keeper_idx = 0;
+};
+
+struct MatchActiveInningsCheckpoint {
+    bool is_super_over = false;
+    std::int32_t super_over_number = 0;
+    std::int32_t innings_index = 0;
+    bool batting_is_a = true;
+    cl::core::MatchPreset preset{};
+    cl::rules::InningsBallState rules_state{};
+    InningsScorecard card{};
+    std::vector<std::int32_t> batter_order_indices;
+    std::vector<std::int32_t> bat_card_slot;
+    std::vector<std::int32_t> bowl_card_slot;
+    std::vector<std::int32_t> balls_faced_this_innings;
+    std::int32_t striker_order_pos = 0;
+    std::int32_t non_striker_order_pos = 1;
+    std::int32_t next_batter_order_pos = 2;
+    std::int32_t current_bowler_xi_idx = -1;
+    bool need_new_bowler = true;
+    std::int32_t current_over_bowler_runs = 0;
+    PartnershipEntry active_partnership{};
+    std::vector<std::int32_t> so_allowed_bowler_xi;
+    std::int32_t so_max_wickets = 2;
+    std::vector<std::int32_t> innings_overs_bowled_by_xi;
+};
+
+struct MatchCheckpointState {
+    MatchConfig config{};
+    MatchPhase phase = MatchPhase::Uninitialized;
+    cl::core::Seed rng_initial_seed = 0;
+    cl::core::SeededRng::State rng_state{};
+    cl::physics::PitchConditionState pitch_state{};
+    MatchTeamCheckpoint team_a{};
+    MatchTeamCheckpoint team_b{};
+    MatchActiveInningsCheckpoint active{};
+    MatchScorecard scorecard{};
+    std::vector<MatchEventRecord> event_log;
+    std::uint32_t next_event_seq = 0;
+    std::uint64_t digest_hash = 14695981039346656037ULL;
+    std::int32_t super_overs_completed = 0;
+    bool main_innings_2_batted_a = false;
+    std::optional<cl::rules::SuperOverNomination> pending_so_second_nom;
+};
+
 // Independent, pure C++20 deterministic cricket match simulator (Layer B — M4).
 // Links ONLY: m01_core_types, m02_rules_engine, m03_ball_physics, m06_career_world.
 // Never links m05_auction_engine or m07_ai_decision_core (zero circular dependencies).
@@ -60,6 +115,10 @@ public:
     const MatchScorecard& get_scorecard() const noexcept { return scorecard_; }
     const std::vector<MatchEventRecord>& get_event_log() const noexcept { return event_log_; }
     std::uint64_t compute_state_digest() const noexcept { return digest_hash_; }
+
+    // Persistence checkpoint export/import (atomic validation before replace)
+    MatchCheckpointState export_checkpoint() const;
+    cl::core::Result<bool> import_checkpoint(const MatchCheckpointState& checkpoint);
 
     // Automated audit helper: reconstructs scorecard totals solely from emitted event_log.
     static cl::core::ValidationReport audit_event_log_against_scorecard(

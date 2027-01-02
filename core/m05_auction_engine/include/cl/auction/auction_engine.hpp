@@ -108,6 +108,27 @@ struct AuctionHistoryReport {
     std::size_t total_bids_rejected = 0;
 };
 
+// Complete checkpoint of AuctionEngine state for deterministic save/load/resume (M8).
+struct AuctionCheckpointState {
+    AuctionConfig config{};
+    AuctionPhase phase = AuctionPhase::Uninitialized;
+    std::vector<cl::core::TeamId> participating_teams;
+    std::map<cl::core::TeamId, cl::core::TeamAuctionState> team_states;
+    std::map<cl::core::PlayerId, cl::core::Credits> retained_costs;
+    std::vector<cl::core::AuctionLotRecord> lots;
+    std::vector<cl::core::PlayerId> unsold_pool;
+    std::vector<AuctionEvent> events;
+    std::int32_t current_lot_index = -1;
+    bool is_accelerated_round      = false;
+    cl::core::TeamId current_high_bidder_id;
+    cl::core::Credits current_high_bid = 0;
+    std::optional<cl::core::TeamId> rtm_eligible_team_id;
+    std::set<cl::core::TeamId> passed_teams;
+    std::uint64_t next_event_seq    = 1;
+    std::size_t total_bids_accepted = 0;
+    std::size_t total_bids_rejected = 0;
+};
+
 // Deterministic, ruleset-driven franchise auction engine (M5).
 // Pure C++20, zero Unreal / OS dependencies, ready for offline AI (M7) & authoritative servers (M12).
 class AuctionEngine {
@@ -159,6 +180,10 @@ public:
     const std::vector<cl::core::AuctionLotRecord>& lots() const noexcept { return lots_; }
     AuctionPublicSnapshot get_public_snapshot() const;
     AuctionHistoryReport get_history_report() const;
+
+    // Persistence checkpoint export/import (atomic validation before replace)
+    AuctionCheckpointState export_checkpoint() const;
+    cl::core::Result<bool> import_checkpoint(const AuctionCheckpointState& checkpoint);
 
 private:
     std::uint64_t emit_event(AuctionEventType type,

@@ -1170,4 +1170,222 @@ cl::core::ValidationReport MatchSimEngine::audit_event_log_against_scorecard(
     return rep;
 }
 
+MatchCheckpointState MatchSimEngine::export_checkpoint() const {
+    auto copy_team = [](const TeamRuntime& t) {
+        return MatchTeamCheckpoint{
+            t.team, t.selection, t.xi_players, t.dyn_states, t.legal_balls_bowled,
+            t.overs_completed, t.so_prior_bowlers, t.so_dismissed_batters, t.keeper_idx
+        };
+    };
+    MatchActiveInningsCheckpoint ac{
+        active_.is_super_over,
+        active_.super_over_number,
+        active_.innings_index,
+        active_.batting_is_a,
+        active_.preset,
+        active_.rules_state,
+        active_.card,
+        active_.batter_order_indices,
+        active_.bat_card_slot,
+        active_.bowl_card_slot,
+        active_.balls_faced_this_innings,
+        active_.striker_order_pos,
+        active_.non_striker_order_pos,
+        active_.next_batter_order_pos,
+        active_.current_bowler_xi_idx,
+        active_.need_new_bowler,
+        active_.current_over_bowler_runs,
+        active_.active_partnership,
+        active_.so_allowed_bowler_xi,
+        active_.so_max_wickets,
+        active_.innings_overs_bowled_by_xi
+    };
+    return MatchCheckpointState{
+        config_,
+        phase_,
+        rng_.initial_seed(),
+        rng_.state(),
+        pitch_state_,
+        copy_team(team_a_),
+        copy_team(team_b_),
+        std::move(ac),
+        scorecard_,
+        event_log_,
+        next_event_seq_,
+        digest_hash_,
+        super_overs_completed_,
+        main_innings_2_batted_a_,
+        pending_so_second_nom_
+    };
+}
+
+cl::core::Result<bool> MatchSimEngine::import_checkpoint(const MatchCheckpointState& cp) {
+    if (cp.phase == MatchPhase::Uninitialized) {
+        config_ = cp.config;
+        phase_ = MatchPhase::Uninitialized;
+        return cl::core::Result<bool>::ok(true);
+    }
+
+    // Reject degenerate all-zero xoshiro256** RNG state.
+    if (cp.rng_state[0] == 0 && cp.rng_state[1] == 0 &&
+        cp.rng_state[2] == 0 && cp.rng_state[3] == 0) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue,
+            "Degenerate all-zero RNG state in match checkpoint",
+            "MATCH_CP_ZERO_RNG");
+    }
+
+    if (!std::isfinite(cp.config.physics_dt_sec) || cp.config.physics_dt_sec <= 0.0 ||
+        cp.config.physics_dt_sec > 0.1 || cp.config.ball_size < 1 || cp.config.ball_size > 3 ||
+        cp.config.boundary_m.straight_m <= 0 || cp.config.boundary_m.square_m <= 0) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue, "Invalid match config dimensions", "MATCH_CP_BAD_CONFIG");
+    }
+
+    // Validate pitch floats are finite & non-negative
+    if (!std::isfinite(cp.pitch_state.hardness) || !std::isfinite(cp.pitch_state.grass_cover) ||
+        !std::isfinite(cp.pitch_state.moisture) || cp.pitch_state.ball_age_balls < 0 ||
+        cp.pitch_state.ball_size < 1 || cp.pitch_state.ball_size > 3 ||
+        cp.pitch_state.boundary_m.straight_m <= 0 || cp.pitch_state.boundary_m.square_m <= 0) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue, "Invalid or non-finite pitch state", "MATCH_CP_BAD_PITCH");
+    }
+    for (const auto& z : cp.pitch_state.zones) {
+        if (!std::isfinite(z.wear_01) || !std::isfinite(z.rough_01) ||
+            !std::isfinite(z.crack_01) || z.deliveries_pitched < 0) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidValue, "Invalid pitch zone wear", "MATCH_CP_BAD_WEAR");
+        }
+    }
+
+    auto validate_team_cp = [](const MatchTeamCheckpoint& t) -> bool {
+        if (t.team.id.empty() || t.xi_players.size() < 3) return false;
+        const std::size_t n = t.xi_players.size();
+        if (t.dyn_states.size() != n || t.legal_balls_bowled.size() != n ||
+            t.overs_completed.size() != n) return false;
+        if (t.keeper_idx < 0 || static_cast<std::size_t>(t.keeper_idx) >= n) return false;
+        for (const auto& ds : t.dyn_states) {
+            if (!std::isfinite(ds.current_form) || !std::isfinite(ds.fatigue) ||
+                !std::isfinite(ds.comfort_vs_pace) || !std::isfinite(ds.comfort_vs_spin)) {
+                return false;
+            }
+        }
+        return true;
+    };
+    if (!validate_team_cp(cp.team_a) || !validate_team_cp(cp.team_b) ||
+        cp.team_a.team.id == cp.team_b.team.id) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue, "Invalid team checkpoint state", "MATCH_CP_BAD_TEAM");
+    }
+
+    // Active-innings bounds checks
+    const bool in_active = (cp.phase == MatchPhase::Innings1 || cp.phase == MatchPhase::Innings2 ||
+                            cp.phase == MatchPhase::SuperOverInnings1 ||
+                            cp.phase == MatchPhase::SuperOverInnings2);
+    if (in_active) {
+        const auto& a = cp.active;
+        const auto& bat_t = a.batting_is_a ? cp.team_a : cp.team_b;
+        const auto& bowl_t = a.batting_is_a ? cp.team_b : cp.team_a;
+        const auto max_balls = a.preset.overs_per_innings * a.preset.balls_per_over;
+        if (a.preset.overs_per_innings <= 0 || a.preset.balls_per_over <= 0 ||
+            a.preset.max_wickets <= 0 || a.rules_state.total_runs < 0 ||
+            a.rules_state.wickets_lost < 0 || a.rules_state.wickets_lost > a.preset.max_wickets ||
+            a.rules_state.legal_balls_in_innings < 0 ||
+            a.rules_state.legal_balls_in_innings > max_balls ||
+            a.rules_state.ball_in_over < 0 || a.rules_state.ball_in_over >= a.preset.balls_per_over) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::OutOfRange, "Impossible active innings state", "MATCH_CP_BAD_INNINGS");
+        }
+        if (a.batter_order_indices.size() < 2 ||
+            a.bat_card_slot.size() != bat_t.xi_players.size() ||
+            a.bowl_card_slot.size() != bowl_t.xi_players.size() ||
+            a.balls_faced_this_innings.size() != bat_t.xi_players.size() ||
+            a.innings_overs_bowled_by_xi.size() != bowl_t.xi_players.size()) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidValue, "Active innings array sizing mismatch", "MATCH_CP_SIZING");
+        }
+        const auto ord_sz = static_cast<std::int32_t>(a.batter_order_indices.size());
+        if (a.striker_order_pos < 0 || a.striker_order_pos >= ord_sz ||
+            a.non_striker_order_pos < 0 || a.non_striker_order_pos >= ord_sz ||
+            a.striker_order_pos == a.non_striker_order_pos) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::OutOfRange, "Invalid striker/non-striker positions", "MATCH_CP_BATTERS");
+        }
+        if (a.current_bowler_xi_idx < -1 ||
+            a.current_bowler_xi_idx >= static_cast<std::int32_t>(bowl_t.xi_players.size())) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::OutOfRange, "Invalid current bowler index", "MATCH_CP_BOWLER");
+        }
+        for (auto xi : a.batter_order_indices) {
+            if (xi < 0 || xi >= static_cast<std::int32_t>(bat_t.xi_players.size())) {
+                return cl::core::Result<bool>::fail(
+                    cl::core::ErrorCode::OutOfRange, "Batter order index out of range", "MATCH_CP_ORDER_IDX");
+            }
+        }
+    }
+
+    // Validate completed match scorecard bounds & event consistency when Completed with full event log
+    if (cp.scorecard.innings_1.total_runs < 0 || cp.scorecard.innings_2.total_runs < 0 ||
+        cp.scorecard.innings_1.total_wickets < 0 || cp.scorecard.innings_2.total_wickets < 0) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::OutOfRange, "Negative scorecard totals", "MATCH_CP_BAD_SCORECARD");
+    }
+    if (cp.phase == MatchPhase::Completed && cp.config.record_ball_events && !cp.event_log.empty()) {
+        const auto rep = audit_event_log_against_scorecard(cp.scorecard, cp.event_log);
+        if (!rep.valid()) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidValue,
+                "Event log does not match scorecard: " + rep.issues.front().message,
+                "MATCH_CP_AUDIT_MISMATCH");
+        }
+    }
+
+    // Atomic commit into live engine state
+    auto restore_team = [](const MatchTeamCheckpoint& src) {
+        return TeamRuntime{
+            src.team, src.selection, src.xi_players, src.dyn_states, src.legal_balls_bowled,
+            src.overs_completed, src.so_prior_bowlers, src.so_dismissed_batters, src.keeper_idx
+        };
+    };
+
+    config_ = cp.config;
+    phase_ = cp.phase;
+    rng_.reseed(cp.rng_initial_seed);
+    rng_.set_state(cp.rng_state);
+    pitch_state_ = cp.pitch_state;
+    team_a_ = restore_team(cp.team_a);
+    team_b_ = restore_team(cp.team_b);
+    active_ = ActiveInnings{
+        cp.active.is_super_over,
+        cp.active.super_over_number,
+        cp.active.innings_index,
+        cp.active.batting_is_a,
+        cp.active.preset,
+        cp.active.rules_state,
+        cp.active.card,
+        cp.active.batter_order_indices,
+        cp.active.bat_card_slot,
+        cp.active.bowl_card_slot,
+        cp.active.balls_faced_this_innings,
+        cp.active.striker_order_pos,
+        cp.active.non_striker_order_pos,
+        cp.active.next_batter_order_pos,
+        cp.active.current_bowler_xi_idx,
+        cp.active.need_new_bowler,
+        cp.active.current_over_bowler_runs,
+        cp.active.active_partnership,
+        cp.active.so_allowed_bowler_xi,
+        cp.active.so_max_wickets,
+        cp.active.innings_overs_bowled_by_xi
+    };
+    scorecard_ = cp.scorecard;
+    event_log_ = cp.event_log;
+    next_event_seq_ = cp.next_event_seq;
+    digest_hash_ = cp.digest_hash;
+    super_overs_completed_ = cp.super_overs_completed;
+    main_innings_2_batted_a_ = cp.main_innings_2_batted_a;
+    pending_so_second_nom_ = cp.pending_so_second_nom;
+    return cl::core::Result<bool>::ok(true);
+}
+
 } // namespace cl::match

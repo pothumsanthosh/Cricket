@@ -57,3 +57,25 @@ target_include_directories(test_match_invariants
 )
 
 add_test(NAME invariant_m04_match_audit COMMAND test_match_invariants)
+
+add_executable(test_save_resume_determinism
+    test_save_resume_determinism.cpp
+)
+
+target_link_libraries(test_save_resume_determinism
+    PRIVATE
+        cl::m08_save_serializer
+        cl::m07_ai_decision_core
+)
+
+target_include_directories(test_save_resume_determinism
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/tests/common
+)
+
+target_compile_definitions(test_save_resume_determinism
+    PRIVATE
+        CL_PROJECT_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+)
+
+add_test(NAME invariant_m08_save_resume_determinism COMMAND test_save_resume_determinism)

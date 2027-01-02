@@ -714,4 +714,134 @@ std::vector<cl::core::PlayerId> TeamManager::get_unselected_squad_ids(
     return out;
 }
 
+CareerWorldSnapshot TeamManager::export_snapshot() const {
+    return CareerWorldSnapshot{teams_, team_categories_, players_, squads_, selections_};
+}
+
+cl::core::Result<bool> TeamManager::import_snapshot(const CareerWorldSnapshot& snapshot) {
+    // Validate teams
+    std::vector<cl::core::Team> team_vec;
+    team_vec.reserve(snapshot.teams.size());
+    for (const auto& [tid, t] : snapshot.teams) {
+        if (tid != t.id) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidValue,
+                "Team map key does not match Team::id: " + tid,
+                "CAREER_SNAP_TEAM_KEY_MISMATCH");
+        }
+        team_vec.push_back(t);
+    }
+    if (!team_vec.empty()) {
+        const auto rep = cl::core::validate_teams(team_vec);
+        if (!rep.valid()) {
+            return cl::core::Result<bool>::fail(
+                rep.issues.front().code, join_issues(rep), "CAREER_SNAP_TEAM_INVALID");
+        }
+    }
+
+    // Validate players
+    std::vector<cl::core::Player> player_vec;
+    player_vec.reserve(snapshot.players.size());
+    for (const auto& [pid, p] : snapshot.players) {
+        if (pid != p.id) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidValue,
+                "Player map key does not match Player::id: " + pid,
+                "CAREER_SNAP_PLAYER_KEY_MISMATCH");
+        }
+        player_vec.push_back(p);
+    }
+    if (!player_vec.empty()) {
+        const auto rep = cl::core::validate_players(player_vec, &team_vec);
+        if (!rep.valid()) {
+            return cl::core::Result<bool>::fail(
+                rep.issues.front().code, join_issues(rep), "CAREER_SNAP_PLAYER_INVALID");
+        }
+    }
+
+    // Validate team categories
+    std::map<cl::core::TeamId, TeamCategory> cats;
+    for (const auto& [tid, _] : snapshot.teams) {
+        auto it = snapshot.team_categories.find(tid);
+        cats.insert_or_assign(tid, (it != snapshot.team_categories.end()) ? it->second : TeamCategory::Franchise);
+    }
+    for (const auto& [tid, _] : snapshot.team_categories) {
+        if (!snapshot.teams.contains(tid)) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidReference,
+                "Category references unknown team: " + tid,
+                "CAREER_SNAP_UNKNOWN_TEAM");
+        }
+    }
+
+    // Validate squads & build unique player_to_team index
+    std::map<cl::core::TeamId, std::vector<cl::core::PlayerId>> sq_out;
+    for (const auto& [tid, _] : snapshot.teams) sq_out.try_emplace(tid);
+    std::map<cl::core::PlayerId, cl::core::TeamId> p2t;
+    for (const auto& [tid, pids] : snapshot.squads) {
+        if (!snapshot.teams.contains(tid)) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidReference,
+                "Squad references unknown team: " + tid,
+                "CAREER_SNAP_UNKNOWN_TEAM");
+        }
+        for (const auto& pid : pids) {
+            if (!snapshot.players.contains(pid)) {
+                return cl::core::Result<bool>::fail(
+                    cl::core::ErrorCode::InvalidReference,
+                    "Squad references unknown player: " + pid,
+                    "CAREER_SNAP_UNKNOWN_PLAYER");
+            }
+            if (p2t.contains(pid)) {
+                return cl::core::Result<bool>::fail(
+                    cl::core::ErrorCode::DuplicateId,
+                    "Player appears in multiple squads or duplicated: " + pid,
+                    "CAREER_SNAP_DUPLICATE_PLAYER");
+            }
+            p2t.insert_or_assign(pid, tid);
+        }
+        sq_out.insert_or_assign(tid, pids);
+    }
+
+    // Validate selections belong to known teams & squad members
+    for (const auto& [tid, sel] : snapshot.selections) {
+        if (!snapshot.teams.contains(tid)) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidReference,
+                "Selection references unknown team: " + tid,
+                "CAREER_SNAP_UNKNOWN_TEAM");
+        }
+        const auto& squad_vec = sq_out.at(tid);
+        std::set<cl::core::PlayerId> squad_set(squad_vec.begin(), squad_vec.end());
+        auto check_list = [&](const std::vector<cl::core::PlayerId>& ids, const char* what) -> bool {
+            for (const auto& pid : ids) {
+                if (!squad_set.contains(pid)) {
+                    (void)what;
+                    return false;
+                }
+            }
+            return true;
+        };
+        if (!check_list(sel.xi.playing_xi_ids, "xi") ||
+            !check_list(sel.xi.batting_order_ids, "bat_order") ||
+            !check_list(sel.xi.bowling_priority_ids, "bowl_prio") ||
+            !check_list(sel.substitute_ids, "sub") ||
+            !check_list(sel.reserve_ids, "res")) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidReference,
+                "MatchdaySelection references player outside team squad for " + tid,
+                "CAREER_SNAP_SELECTION_REF_INVALID");
+        }
+    }
+
+    // Atomic swap into live state
+    teams_ = snapshot.teams;
+    team_categories_ = std::move(cats);
+    players_ = snapshot.players;
+    squads_ = std::move(sq_out);
+    player_to_team_ = std::move(p2t);
+    selections_ = snapshot.selections;
+    return cl::core::Result<bool>::ok(true);
+}
+
 } // namespace cl::career

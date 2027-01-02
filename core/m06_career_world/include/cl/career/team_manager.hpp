@@ -57,6 +57,15 @@ bool is_wicketkeeper_option(const cl::core::Player& player,
 bool is_bowling_option(const cl::core::Player& player,
                        const SquadRulesPolicy& policy = {}) noexcept;
 
+// Complete immutable snapshot of TeamManager state for versioned persistence (M8).
+struct CareerWorldSnapshot {
+    std::map<cl::core::TeamId, cl::core::Team> teams;
+    std::map<cl::core::TeamId, TeamCategory> team_categories;
+    std::map<cl::core::PlayerId, cl::core::Player> players;
+    std::map<cl::core::TeamId, std::vector<cl::core::PlayerId>> squads;
+    std::map<cl::core::TeamId, MatchdaySelection> selections;
+};
+
 // m06_career_world Lite: Team Creation, Squad Registration, Transfers & Playing XI Validation.
 // Pure C++20, zero Unreal Engine / OS dependencies; reuses m01_core_types directly.
 class TeamManager {
@@ -123,6 +132,10 @@ public:
 
     const MatchdaySelection* get_matchday_selection(const cl::core::TeamId& team_id) const noexcept;
     std::vector<cl::core::PlayerId> get_unselected_squad_ids(const cl::core::TeamId& team_id) const;
+
+    // --- Persistence checkpoint export/import (atomic validation before replace) ---
+    CareerWorldSnapshot export_snapshot() const;
+    cl::core::Result<bool> import_snapshot(const CareerWorldSnapshot& snapshot);
 
 private:
     std::map<cl::core::TeamId, cl::core::Team> teams_;

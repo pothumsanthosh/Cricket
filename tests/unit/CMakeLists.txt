@@ -104,3 +104,24 @@ target_include_directories(test_m04_match_sim
 )
 
 add_test(NAME unit_m04_match_sim COMMAND test_m04_match_sim)
+
+add_executable(test_m08_save_serializer
+    test_m08_save_serializer.cpp
+)
+
+target_link_libraries(test_m08_save_serializer
+    PRIVATE
+        cl::m08_save_serializer
+)
+
+target_include_directories(test_m08_save_serializer
+    PRIVATE
+        ${CMAKE_SOURCE_DIR}/tests/common
+)
+
+target_compile_definitions(test_m08_save_serializer
+    PRIVATE
+        CL_PROJECT_DATA_DIR="${CMAKE_SOURCE_DIR}/data"
+)
+
+add_test(NAME unit_m08_save_serializer COMMAND test_m08_save_serializer)

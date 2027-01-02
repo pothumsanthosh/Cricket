@@ -32,6 +32,7 @@ add_subdirectory(core/m06_career_world)
 add_subdirectory(core/m04_match_sim)
 add_subdirectory(core/m05_auction_engine)
 add_subdirectory(core/m07_ai_decision_core)
+add_subdirectory(core/m08_save_serializer)
 
 enable_testing()
 if(CL_BUILD_TESTS)

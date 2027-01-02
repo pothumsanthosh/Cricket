@@ -885,4 +885,175 @@ AuctionHistoryReport AuctionEngine::get_history_report() const {
     return rep;
 }
 
+AuctionCheckpointState AuctionEngine::export_checkpoint() const {
+    return AuctionCheckpointState{
+        config_,
+        phase_,
+        participating_teams_,
+        team_states_,
+        retained_costs_,
+        lots_,
+        unsold_pool_,
+        events_,
+        current_lot_index_,
+        is_accelerated_round_,
+        current_high_bidder_id_,
+        current_high_bid_,
+        rtm_eligible_team_id_,
+        passed_teams_,
+        next_event_seq_,
+        total_bids_accepted_,
+        total_bids_rejected_
+    };
+}
+
+cl::core::Result<bool> AuctionEngine::import_checkpoint(const AuctionCheckpointState& cp) {
+    if (cp.phase == AuctionPhase::Uninitialized) {
+        config_ = cp.config;
+        phase_ = AuctionPhase::Uninitialized;
+        participating_teams_.clear();
+        team_states_.clear();
+        retained_costs_.clear();
+        lots_.clear();
+        unsold_pool_.clear();
+        events_.clear();
+        current_lot_index_ = -1;
+        is_accelerated_round_ = false;
+        current_high_bidder_id_.clear();
+        current_high_bid_ = 0;
+        rtm_eligible_team_id_.reset();
+        passed_teams_.clear();
+        next_event_seq_ = 1;
+        total_bids_accepted_ = 0;
+        total_bids_rejected_ = 0;
+        return cl::core::Result<bool>::ok(true);
+    }
+
+    if (!validate_config_internal(cp.config)) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue, "Invalid auction config in checkpoint", "AUCTION_CP_BAD_CONFIG");
+    }
+    if (cp.participating_teams.size() < 2) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue, "Checkpoint requires >= 2 participating teams", "AUCTION_CP_TEAMS");
+    }
+    std::set<cl::core::TeamId> team_set;
+    for (const auto& tid : cp.participating_teams) {
+        if (!team_manager_.find_team(tid)) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidReference,
+                "Checkpoint team missing in TeamManager: " + tid,
+                "AUCTION_CP_TEAM_MISSING");
+        }
+        if (!team_set.insert(tid).second) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::DuplicateId,
+                "Duplicate participating team in checkpoint: " + tid,
+                "AUCTION_CP_TEAM_DUP");
+        }
+    }
+    if (cp.team_states.size() != team_set.size()) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue, "Team state map size mismatch", "AUCTION_CP_STATE_SIZE");
+    }
+    for (const auto& [tid, st] : cp.team_states) {
+        if (!team_set.contains(tid) || st.team_id != tid) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidValue, "Team state key mismatch: " + tid, "AUCTION_CP_STATE_KEY");
+        }
+        if (st.starting_purse <= 0 || st.remaining_purse < 0 ||
+            st.remaining_purse > st.starting_purse || st.rtm_cards_remaining < 0 ||
+            st.overseas_count < 0) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::OutOfRange, "Invalid purse or counter in team state: " + tid,
+                "AUCTION_CP_PURSE_INVALID");
+        }
+        for (const auto& pid : st.squad_player_ids) {
+            if (!team_manager_.find_player(pid)) {
+                return cl::core::Result<bool>::fail(
+                    cl::core::ErrorCode::InvalidReference,
+                    "Team squad references unknown player: " + pid, "AUCTION_CP_PLAYER_MISSING");
+            }
+        }
+        for (const auto& pid : st.retained_player_ids) {
+            if (!team_manager_.find_player(pid)) {
+                return cl::core::Result<bool>::fail(
+                    cl::core::ErrorCode::InvalidReference,
+                    "Retained list references unknown player: " + pid, "AUCTION_CP_PLAYER_MISSING");
+            }
+        }
+    }
+    for (const auto& [pid, cost] : cp.retained_costs) {
+        if (!team_manager_.find_player(pid) || cost < 0) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidValue, "Invalid retained cost entry: " + pid, "AUCTION_CP_RETAINED");
+        }
+    }
+    for (const auto& lot : cp.lots) {
+        if (!team_manager_.find_player(lot.player_id) || lot.base_price < 0 || lot.final_price < 0) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidValue, "Invalid lot record in checkpoint", "AUCTION_CP_LOT_INVALID");
+        }
+        if (!lot.winning_team_id.empty() && !team_set.contains(lot.winning_team_id)) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidReference, "Lot references unknown winner team", "AUCTION_CP_WINNER");
+        }
+    }
+    if (cp.current_lot_index < -1 ||
+        cp.current_lot_index >= static_cast<std::int32_t>(cp.lots.size())) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::OutOfRange, "current_lot_index out of bounds", "AUCTION_CP_LOT_INDEX");
+    }
+    if ((cp.phase == AuctionPhase::LiveLot || cp.phase == AuctionPhase::AwaitingRtm) &&
+        cp.current_lot_index < 0) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidValue, "Active lot phase requires valid current_lot_index",
+            "AUCTION_CP_ACTIVE_LOT");
+    }
+    if (cp.current_high_bid < 0) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::OutOfRange, "Negative current_high_bid", "AUCTION_CP_HIGH_BID");
+    }
+    if (!cp.current_high_bidder_id.empty() && !team_set.contains(cp.current_high_bidder_id)) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidReference, "Unknown current_high_bidder_id", "AUCTION_CP_BIDDER");
+    }
+    if (cp.rtm_eligible_team_id.has_value() && !team_set.contains(*cp.rtm_eligible_team_id)) {
+        return cl::core::Result<bool>::fail(
+            cl::core::ErrorCode::InvalidReference, "Unknown rtm_eligible_team_id", "AUCTION_CP_RTM_TEAM");
+    }
+    for (const auto& tid : cp.passed_teams) {
+        if (!team_set.contains(tid)) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidReference, "Unknown passed team: " + tid, "AUCTION_CP_PASSED_TEAM");
+        }
+    }
+    for (const auto& pid : cp.unsold_pool) {
+        if (!team_manager_.find_player(pid)) {
+            return cl::core::Result<bool>::fail(
+                cl::core::ErrorCode::InvalidReference, "Unknown unsold player: " + pid, "AUCTION_CP_UNSOLD_PLAYER");
+        }
+    }
+
+    // Atomic commit
+    config_ = cp.config;
+    phase_ = cp.phase;
+    participating_teams_ = cp.participating_teams;
+    team_states_ = cp.team_states;
+    retained_costs_ = cp.retained_costs;
+    lots_ = cp.lots;
+    unsold_pool_ = cp.unsold_pool;
+    events_ = cp.events;
+    current_lot_index_ = cp.current_lot_index;
+    is_accelerated_round_ = cp.is_accelerated_round;
+    current_high_bidder_id_ = cp.current_high_bidder_id;
+    current_high_bid_ = cp.current_high_bid;
+    rtm_eligible_team_id_ = cp.rtm_eligible_team_id;
+    passed_teams_ = cp.passed_teams;
+    next_event_seq_ = cp.next_event_seq;
+    total_bids_accepted_ = cp.total_bids_accepted;
+    total_bids_rejected_ = cp.total_bids_rejected;
+    return cl::core::Result<bool>::ok(true);
+}
+
 } // namespace cl::auction
